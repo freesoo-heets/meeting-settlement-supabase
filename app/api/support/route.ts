@@ -33,11 +33,11 @@ export async function GET(request: Request) {
     if (!validMonth(month)) return NextResponse.json({ error: "조회 월이 올바르지 않습니다." }, { status: 400 });
 
     // 관리자에게만 사용자 식별자를 제공하며 공개 RPC는 닉네임 집계만 반환합니다.
-    const totals = new Map<string, { kakao_uid: string; nickname: string; support_count: number; points_total: number }>();
+    const totals = new Map<string, { kakao_uid: string; nickname: string; support_count: number; points_total: number; base_total: number; bonus_total: number }>();
     for (let offset = 0; ; offset += 1000) {
       const { data, error } = await auth.admin
         .from("monthly_support_events")
-        .select("kakao_uid,nickname,points_awarded")
+        .select("kakao_uid,nickname,points_awarded,base_points,bonus_points")
         .eq("month_key", month)
         .is("deleted_at", null)
         .order("id", { ascending: false })
@@ -45,9 +45,11 @@ export async function GET(request: Request) {
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       for (const entry of data ?? []) {
         const uid = String(entry.kakao_uid);
-        const current = totals.get(uid) || { kakao_uid: uid, nickname: String(entry.nickname), support_count: 0, points_total: 0 };
+        const current = totals.get(uid) || { kakao_uid: uid, nickname: String(entry.nickname), support_count: 0, points_total: 0, base_total: 0, bonus_total: 0 };
         current.support_count += 1;
         current.points_total += Number(entry.points_awarded);
+        current.base_total += Number(entry.base_points ?? entry.points_awarded);
+        current.bonus_total += Number(entry.bonus_points ?? 0);
         totals.set(uid, current);
       }
       if ((data?.length ?? 0) < 1000) break;
