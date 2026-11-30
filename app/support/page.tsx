@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../lib/supabase";
 
-type Summary = { nickname: string; support_count: number; points_total: number; kakao_uid?: string };
+type Summary = { nickname: string; support_count: number; points_total: number; base_total: number; bonus_total: number; kakao_uid?: string };
 
 function currentMonth() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit" })
@@ -25,7 +25,7 @@ export default function SupportHistoryPage() {
     setLoading(true);
     setError("");
     setAdminRows(null);
-    supabase.rpc("get_monthly_support_summary", { p_month: month })
+    supabase.rpc("get_monthly_support_bonus_summary", { p_month: month })
       .then(({ data, error }) => {
         if (cancelled) return;
         setRows((data || []) as Summary[]);
@@ -56,6 +56,7 @@ export default function SupportHistoryPage() {
 
   const displayRows = adminRows ?? rows;
   const totalPoints = useMemo(() => displayRows.reduce((sum, row) => sum + Number(row.points_total), 0), [displayRows]);
+  const totalBonus = useMemo(() => displayRows.reduce((sum, row) => sum + Number(row.bonus_total ?? 0), 0), [displayRows]);
   const totalCount = useMemo(() => displayRows.reduce((sum, row) => sum + Number(row.support_count), 0), [displayRows]);
 
   async function removeMonthSupport(uid: string, nickname: string) {
@@ -99,7 +100,7 @@ export default function SupportHistoryPage() {
           style={{ padding: "11px 14px", borderRadius: 12, border: "1px solid #d5d9e4", background: "white", color: "#202638", fontSize: 16 }} />
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 10, marginBottom: 20 }}>
-        {([["후원 회원", displayRows.length + "명"], ["후원 횟수", totalCount + "회"], ["지급 포인트", totalPoints.toLocaleString("ko-KR") + "P"]] as const).map(([label, value]) =>
+        {([["후원 회원", displayRows.length + "명"], ["후원 횟수", totalCount + "회"], ["지급 포인트", totalPoints.toLocaleString("ko-KR") + "P"], ["보너스 포인트", "+" + totalBonus.toLocaleString("ko-KR") + "P"]] as const).map(([label, value]) =>
           <div key={label} style={{ background: "white", padding: 18, borderRadius: 16, border: "1px solid #e8eaf1" }}>
             <div style={{ color: "#667085", fontSize: 13 }}>{label}</div><div style={{ fontWeight: 800, fontSize: 22, marginTop: 6 }}>{value}</div>
           </div>)}
@@ -109,14 +110,16 @@ export default function SupportHistoryPage() {
         {loading ? <p role="status" style={{ padding: 20 }}>불러오는 중…</p>
           : error ? <p role="alert" style={{ padding: 20, color: "#b42318" }}>내역을 불러오지 못했습니다: {error}</p>
           : !displayRows.length ? <p style={{ padding: 20, color: "#667085" }}>선택한 달의 후원 내역이 없습니다.</p>
-          : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 330 }}>
+          : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", minWidth: 540 }}>
             <thead><tr style={{ background: "#f5f6fa", textAlign: "left" }}>
-              <th scope="col" style={{ padding: 14 }}>닉네임</th><th scope="col" style={{ padding: 14 }}>후원 횟수</th><th scope="col" style={{ padding: 14 }}>획득 포인트</th>
+              <th scope="col" style={{ padding: 14 }}>닉네임</th><th scope="col" style={{ padding: 14 }}>후원 횟수</th><th scope="col" style={{ padding: 14 }}>기본 포인트</th><th scope="col" style={{ padding: 14 }}>보너스</th><th scope="col" style={{ padding: 14 }}>합계</th>
               {adminRows && <th scope="col" style={{ padding: 14 }}>관리</th>}
             </tr></thead>
             <tbody>{displayRows.map((member, index) => <tr key={member.kakao_uid ?? index} style={{ borderTop: "1px solid #eef0f5" }}>
               <td style={{ padding: 14, fontWeight: 700 }}>{member.nickname}</td>
               <td style={{ padding: 14 }}>{Number(member.support_count)}회</td>
+              <td style={{ padding: 14 }}>{Number(member.base_total ?? member.points_total).toLocaleString("ko-KR")}P</td>
+              <td style={{ padding: 14, color: "#16794a", fontWeight: 700 }}>+{Number(member.bonus_total ?? 0).toLocaleString("ko-KR")}P</td>
               <td style={{ padding: 14 }}>{Number(member.points_total).toLocaleString("ko-KR")}P</td>
               {adminRows && <td style={{ padding: 10 }}>
                 <button type="button" disabled={!member.kakao_uid || !!deletingUid}
@@ -136,7 +139,7 @@ export default function SupportHistoryPage() {
       {actionMessage && <p role="status" style={{ padding: 12, borderRadius: 12, background: "#fff", color: "#202638" }}>{actionMessage}</p>}
       <section style={{ marginTop: 20, background: "white", borderRadius: 18, border: "1px solid #e8eaf1", padding: 20 }}>
         <h2 style={{ fontSize: 19, margin: "0 0 12px" }}>후원 지급 기준</h2>
-        <p style={{ margin: 0, lineHeight: 1.8 }}>매월 1회 5,000P · 2회 7,500P · 3회부터 매회 10,000P<br/>3회차부터는 매회 10,000P를 지급하며 횟수 제한은 없습니다. 매월 한국시간 1일에 횟수가 초기화되고 기존 후원 메달도 함께 지급됩니다.</p>
+        <p style={{ margin: 0, lineHeight: 1.8 }}>매월 1회 5,000P · 2회 7,500P · 3회 10,000P<br/>4회 11,000P · 5회 12,000P · 6회 13,000P · 7회부터 매회 15,000P<br/>후원 횟수는 무제한이며 한국시간 매월 1일에 횟수가 초기화됩니다. 기존 후원 메달도 그대로 지급되고, 과거 지급액은 변경하지 않습니다.</p>
       </section>
     </div>
   </main>;
