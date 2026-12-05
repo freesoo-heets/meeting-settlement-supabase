@@ -7,6 +7,7 @@ import PointRanking, { PointHistoryBox, type PointRow } from "./PointRanking";
 import GameHub, { type GameKind } from "./GameHub";
 import BotAdmin from "./BotAdmin";
 import { ChatLogModal, chatAgo, useLastChats } from "./ChatLog";
+import SettlementPayments, { type PayRow } from "./SettlementPayments";
 
 type Member = {
   id: string;
@@ -2303,6 +2304,38 @@ async function setAttendanceMembers(memberIds: string[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [multiSettlementMeetings, multiSettlementResult, multiPayMeeting, members]);
 
+  // 💰 입금 확인용: 모임 × 사람의 남은 부담금 (정산 글과 같은 계산 · 입금받는 사람 본인 몫은 뺀다)
+  function paymentData(list: Meeting[], numbered: boolean) {
+    const rows = new Map<string, PayRow>();
+    const add = (key: string, name: string, guest: boolean, meetingId: string, amount: number) => {
+      const row = rows.get(key) ?? { key, name, guest, parts: {} };
+      row.parts[meetingId] = (row.parts[meetingId] ?? 0) + amount;
+      rows.set(key, row);
+    };
+    const withCost = list.filter((meeting) => meeting.cost != null);
+    for (const meeting of withCost) {
+      const allocation = meetingAllocation(meeting);
+      const payeeId = payeeOf(meeting)?.id;
+      for (const memberId of meeting.attendeeIds) {
+        const member = members.find((item) => item.id === memberId);
+        if (!member || memberId === payeeId) continue;
+        const prepaid = Number(prepaymentByKey[`${meeting.id}:${memberId}`]?.amount ?? 0);
+        add(`m:${memberId}`, member.name, false, meeting.id, Math.max(0, (allocation.shares[`m:${memberId}`] ?? 0) - prepaid));
+      }
+      for (const guest of meeting.guests) add(`g:${guest.name}`, guest.name, true, meeting.id, allocation.shares[`g:${guest.id}`] ?? 0);
+    }
+    const me = currentMember?.id;
+    return {
+      meetings: withCost.map((meeting) => ({
+        id: meeting.id,
+        label: numbered ? `${list.indexOf(meeting) + 1}번` : "",
+        title: `${meeting.date} · ${meeting.title}`,
+        canCheck: isAdmin || Boolean(me && (meeting.host_member === me || meeting.pay_to === me)),
+      })),
+      rows: [...rows.values()],
+    };
+  }
+
   async function copyMultiSettlement() {
     try {
       await navigator.clipboard.writeText(multiSettlementText);
@@ -4511,6 +4544,7 @@ async function setAttendanceMembers(memberIds: string[]) {
                     {section.rows.map((row, index) => <div className="multiSettlementPerson" key={`${section.ids.join('|')}-${row.name}-${index}`}><span>{row.name}{row.guest ? ' (게스트)' : ''}</span><strong>{row.parts.length > 1 ? `${row.parts.map((amount) => won(amount)).join(' + ')} = ` : ''}{won(row.total)}</strong></div>)}
                   </div>
                 ))}
+                {meetingUiTab === "multi" && <SettlementPayments {...paymentData(multiSettlementMeetings, true)} notify={setNotice} />}
                 <textarea className="multiSettlementText" readOnly value={multiSettlementText} aria-label="카카오톡 통합 정산 문구" />
               </div>
             ) : <div className="step51MultiEmpty"><strong>통합 정산할 모임을 2개 이상 선택해주세요.</strong><p>비용 미입력 모임은 일반 정산에서 총비용을 먼저 저장하세요.</p></div>}
@@ -5052,6 +5086,7 @@ async function setAttendanceMembers(memberIds: string[]) {
                       );
                     })}
                   </div>
+                  {meetingUiTab === "cost" && <SettlementPayments key={selectedMeeting.id} {...paymentData([selectedMeeting], false)} notify={setNotice} />}
                 </>
               )}
             </div>
