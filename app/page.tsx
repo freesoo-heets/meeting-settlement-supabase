@@ -2333,6 +2333,7 @@ async function setAttendanceMembers(memberIds: string[]) {
         label: numbered ? `${list.indexOf(meeting) + 1}번` : "",
         title: `${meeting.date} · ${meeting.title}`,
         canCheck: isAdmin || Boolean(me && (meeting.host_member === me || meeting.pay_to === me)),
+        payeeKey: payeeOf(meeting) ? `m:${payeeOf(meeting)!.id}` : "",
       })),
       rows: [...rows.values()],
     };

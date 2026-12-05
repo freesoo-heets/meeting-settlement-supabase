@@ -7569,6 +7569,9 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .payCheck .payCheckTools button { min-height: 30px; padding: 3px 9px; border: 1px solid rgba(127,127,127,.4); border-radius: 8px; background: transparent; color: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
 .payCheck .payCheckTools button.remind { border-color: #7c3aed; background: #7c3aed; color: #fff; }
 .payCheck button:disabled { opacity: .5; cursor: default; }
+.payCheck .payCheckTools button.diff { border-color: #d97706; background: #d97706; color: #fff; }
+.payCheckRow.refund { background: rgba(217,119,6,.1); border-color: rgba(217,119,6,.45); }
+.payCheckRow.refund .payCheckBtn { background: #d97706; }
 .payCheckList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 4px; align-items: start; }
 .payCheckRow { min-width: 0; padding: 3px 4px 3px 9px; border: 1px solid rgba(127,127,127,.22); border-radius: 9px; }
 .payCheckRow.paid { background: rgba(46,160,90,.1); border-color: rgba(46,160,90,.35); }
@@ -7583,3 +7586,4 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .payCheckParts { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 1px; }
 .payCheck .payCheckParts button { min-height: 25px; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(127,127,127,.4); background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
 .payCheck .payCheckParts button.on { background: rgba(46,160,90,.18); border-color: rgba(46,160,90,.65); }
+.payCheck .payCheckParts button.refund { background: rgba(217,119,6,.16); border-color: rgba(217,119,6,.6); }

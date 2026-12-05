@@ -4,7 +4,7 @@ import { fail, isAdminMember, loadMember, requireMemberId } from "../../../lib/g
 
 /*
  * 💰 정산 입금 확인
- *  · list { meetingIds }                         → 확인된 목록
+ *  · list { meetingIds }                         → 확인된 목록 (+ 회원 이름: 확인 뒤 참석에서 빠진 사람 표시용)
  *  · set  { items: [{ meetingId, key, amount }], paid } → 확인(paid=true) 또는 해제(false)
  *  · 운영진, 그 모임의 벙주(👑), 입금받는 사람만 (일반 회원에게는 보여 주지 않는다)
  *    요청에 섞인 모임 가운데 권한이 없는 모임은 목록에서 빼고, 저장 요청은 거절한다
@@ -50,7 +50,14 @@ export async function POST(request: Request) {
       .select("meeting_id,payer_key,amount,confirmed_name,confirmed_at")
       .in("meeting_id", allowed);
     if (error) return fail(missing(error.message));
-    return NextResponse.json({ ok: true, meetingIds: allowed, checks: data ?? [] });
+    const memberIds = Array.from(new Set((data ?? []).map((row) => String(row.payer_key)).filter((key) => key.startsWith("m:")).map((key) => key.slice(2))));
+    let names: Record<string, string> = {};
+    if (memberIds.length) {
+      const { data: found, error: nameError } = await admin.from("members").select("id,name").in("id", memberIds);
+      if (nameError) return fail(nameError.message);
+      names = Object.fromEntries((found ?? []).map((row) => [`m:${row.id}`, String(row.name)]));
+    }
+    return NextResponse.json({ ok: true, meetingIds: allowed, checks: data ?? [], names });
   }
 
   if (action !== "set") return fail("알 수 없는 요청입니다.");
