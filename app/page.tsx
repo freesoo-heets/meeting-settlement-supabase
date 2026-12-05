@@ -2324,6 +2324,8 @@ async function setAttendanceMembers(memberIds: string[]) {
       }
       for (const guest of meeting.guests) add(`g:${guest.name}`, guest.name, true, meeting.id, allocation.shares[`g:${guest.id}`] ?? 0);
     }
+    // 원 단위로 맞춘다 (나눈 몫의 소수점이 '남은 금액 0원'으로 계속 남지 않게)
+    for (const row of rows.values()) for (const id of Object.keys(row.parts)) row.parts[id] = Math.round(row.parts[id]);
     const me = currentMember?.id;
     return {
       meetings: withCost.map((meeting) => ({
