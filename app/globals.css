@@ -7645,3 +7645,37 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
     flex-direction: row;
   }
 }
+
+/* 홀덤 전용 명암 설정: 카드와 다른 게임, 시즌 테마는 변경하지 않는다. */
+.hdThemeBtn { flex: none; font-size: 21px; }
+.hdThemeBtn:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.hdModal.hdLight {
+  --hd-ink: #17243b; --hd-dim: #475569; --hd-gold: #875300;
+  --hd-panel: #f8fafc; --hd-line: #a8b8ce;
+  background: radial-gradient(ellipse at top, #fff 0%, #e2e8f0 80%);
+}
+.hdModal.hdLight .hdRail { --hd-ink: #e5e7eb; --hd-dim: #cbd5e1; --hd-gold: #f5c451; --hd-panel: rgba(8,12,28,.9); --hd-line: rgba(148,163,184,.45); }
+.hdModal.hdLight .hdPill.me .hdPillText span { color: #5b21b6; }
+.hdModal.hdLight .hdIconBtn,
+.hdModal.hdLight .hdRanksBtn,
+.hdModal.hdLight .hdWatch,
+.hdModal.hdLight .hdPass,
+.hdModal.hdLight .hdBar button:not(.call):not(.next):not(.hdShowBtn),
+.hdModal.hdLight .hdEmoteBar .omokEmoteButton { background: #fff; border-color: #a8b8ce; }
+.hdModal.hdLight .hdRanks,
+.hdModal.hdLight .hdRanksWrap.open .hdRanks,
+.hdModal.hdLight .hdWatchList,
+.hdModal.hdLight .hdPassAlert { background: #fff; color: var(--hd-ink); }
+.hdModal.hdLight .hdCost.lose,
+.hdModal.hdLight .hdBar button.allin,
+.hdModal.hdLight .hdRanksBtn.stand,
+.hdModal.hdLight .hdSeatTools .stand,
+.hdModal.hdLight .hdPass.low { color: #b91c1c; }
+.hdModal.hdLight .hdSeatTools .watchOn { color: #075985; }
+@media (max-width: 520px) {
+  .hdModal .hdTop { gap: 4px; }
+  .hdModal .hdTop .hdIconBtn { flex: none; width: 32px; }
+  .hdModal .hdTop .hdRanksBtn { padding-inline: 7px; }
+  .hdModal .hdTop .hdWatch { max-width: 68px; }
+  .hdModal .hdTop .hdTitle strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
