@@ -7611,3 +7611,9 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdPill.me { min-width: 170px; }
 .hdWatchMark { position: absolute; right: 10px; bottom: -9px; margin: 0; padding: 1px 6px; font-size: 10px; line-height: 14px; border-radius: 999px; background: #0c4a6e; border: 1px solid rgba(56, 189, 248, .7); color: #e0f2fe; opacity: 1; z-index: 2; }
 .hdWatchMark::after { content: " 공개"; font-weight: 700; font-size: 9.5px; }
+
+/* 2026-12-07 홀덤: 닉네임과 칩 사이 간격 줄이기 (양끝 정렬 → 가운데 모아 붙이기) */
+.hdPill, .hdPill.me { justify-content: center; }
+.hdPill .hdPillText { flex: 0 1 auto; justify-content: flex-start; gap: 10px; }
+.hdPill .hdPillText span { flex: 0 1 auto; }
+.hdPill.me { min-width: 140px; }

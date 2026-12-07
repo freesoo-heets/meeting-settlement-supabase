@@ -778,6 +778,16 @@ function HoldemRoom({
           )}
         </div>
       )}
+      {/* 이용 시간이 1분 이하로 남았는데 티켓이 없으면, 끝나기 전에 그 자리에서 바로 살 수 있게 */}
+      {me && !row.is_friendly && mySeat?.renew_state !== "failed" && pass.text && pass.left <= 60 && (myTickets ?? 0) <= 0 && (
+        <div className="hdPassAlert">
+          <div>
+            <strong>🎫 이용 시간 {pass.text} 남음</strong>
+            <span>티켓이 없어요. 지금 사면 끝나도 이어서 할 수 있어요</span>
+          </div>
+          <button className="smallButton" onClick={() => setShowTicket(true)}>티켓 구매</button>
+        </div>
+      )}
       {lastFailed && !mySeat && !me && <div className="omokMessage">자리 신청 실패: {lastFailed.escrow_note}</div>}
       {lastLeft && lastLeftResult && !me && (
         <div className="omokMessage info">
@@ -825,7 +835,7 @@ function HoldemRoom({
       <TicketBuy
         myPoints={myPoints}
         myTickets={myTickets}
-        onBought={() => void callHoldem({ action: "renewRetry", tableId })}
+        onBought={() => { if (mySeat?.renew_state === "failed") void callHoldem({ action: "renewRetry", tableId }); }}
         onClose={() => setShowTicket(false)}
       />,
       document.body,
