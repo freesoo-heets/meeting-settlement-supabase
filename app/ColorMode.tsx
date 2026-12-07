@@ -1,10 +1,12 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 type Mode = "light" | "dark";
 const ColorContext = createContext<{mode: Mode; toggle: () => void}>({mode:"light",toggle:()=>{}});
 const KEY = "meeting-color-mode";
 export function ColorModeProvider({children}:{children:ReactNode}) {
   const [mode,setMode] = useState<Mode>("light");
+  const inGame = (usePathname() ?? "").startsWith("/game");   // 게임 화면에서는 전환 버튼을 숨김 (메인에서만)
   useEffect(()=>{
     const read = () => { try {
       const next = localStorage.getItem(KEY) === "dark" ? "dark" : "light";
@@ -19,7 +21,7 @@ export function ColorModeProvider({children}:{children:ReactNode}) {
     try {localStorage.setItem(KEY,next);} catch { /* current tab still updates */ }
   };
   return <ColorContext.Provider value={{mode,toggle}}>
-    <div className="siteColorToolbar"><ColorModeButton label /></div>
+    {!inGame && <div className="siteColorToolbar"><ColorModeButton label /></div>}
     {children}
   </ColorContext.Provider>;
 }

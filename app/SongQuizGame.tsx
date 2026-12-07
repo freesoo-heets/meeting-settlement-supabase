@@ -1,5 +1,4 @@
 "use client";
-import { ColorModeButton } from "./ColorMode";
 
 import { copyInviteLink } from "./copyInvite";
 import { useGameViewport } from "./useGameViewport";
@@ -464,7 +463,6 @@ export default function SongQuizGame({ onClose, onBack, currentMemberId, myName,
             <h2>🎧 노래 맞추기</h2>
           </div>
           <div className="gameHeaderActions">
-          <ColorModeButton />
             {onBack && <button className="smallButton ghost" onClick={onBack}>← 게임</button>}
             <button className="modalCloseButton" onClick={onClose}>×</button>
           </div>

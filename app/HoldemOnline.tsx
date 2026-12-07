@@ -1,5 +1,4 @@
 "use client";
-import { ColorModeButton } from "./ColorMode";
 
 // 🃏 텍사스 홀덤 (점수 내기 · 자유 입퇴장 · 2~6명)
 // 앉을 때 봇이 💎 1,000점을 차감하고, 일어나면 남은 칩을 점수로 돌려준다 (딴 금액의 10% 수수료)
@@ -312,7 +311,6 @@ function HoldemLobby({
             <h2>🃏 텍사스 홀덤</h2>
           </div>
           <div className="gameHeaderActions">
-          <ColorModeButton />
             <button className="smallButton ghost" onClick={onBack}>← 게임</button>
             <button className="modalCloseButton" onClick={onClose}>×</button>
           </div>
