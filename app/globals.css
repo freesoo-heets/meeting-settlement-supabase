@@ -7617,3 +7617,31 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdPill .hdPillText { flex: 0 1 auto; justify-content: flex-start; gap: 10px; }
 .hdPill .hdPillText span { flex: 0 1 auto; }
 .hdPill.me { min-width: 140px; }
+
+/* 2026-12-07 홀덤: 공개 배지와 카드의 숫자·문양이 겹치지 않도록 배치 */
+.hdPill .hdWatchMark {
+  bottom: auto;
+  top: -10px;
+  left: 6px;
+  right: auto;
+  white-space: nowrap;
+}
+.hdSeat .hdSeatCards.open {
+  gap: 5px;
+  height: auto;
+  align-items: center;
+}
+.hdSeat .hdSeatCards.open .hdCard.sm {
+  margin-top: 0;
+}
+@media (max-width: 520px) {
+  /* 앞선 데스크톱 좌우 여백 규칙을 모바일에서 양쪽 모두 초기화 */
+  .hdSeat.left .hdSeatCards,
+  .hdSeat.right .hdSeatCards {
+    left: 50%;
+    right: auto;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+    flex-direction: row;
+  }
+}
