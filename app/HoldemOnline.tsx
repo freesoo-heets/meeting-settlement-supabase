@@ -113,7 +113,31 @@ function usePass(memberId: string) {
 }
 const fmt = (n: number) => n.toLocaleString("ko-KR");
 
-async function callHoldem(payload: Record<string, unknown>) {
+type HoldemReply = { ok: boolean; error?: string; id?: string; hole?: Card[]; handNo?: number; changed?: boolean; cards?: Record<string, Card[]> };
+const backgroundRequests = new Map<string, Promise<HoldemReply>>();
+const backgroundRetry = new Map<string, { failures: number; until: number }>();
+
+function callHoldem(payload: Record<string, unknown>): Promise<HoldemReply> {
+  const action = payload.action;
+  if (action !== "tick" && action !== "sweep") return sendHoldem(payload);
+  const key = action === "sweep" ? "sweep" : `tick:${String(payload.tableId ?? "")}`;
+  const pending = backgroundRequests.get(key);
+  if (pending) return Promise.resolve({ ok: true, changed: false });
+  if ((backgroundRetry.get(key)?.until ?? 0) > Date.now()) return Promise.resolve({ ok: true, changed: false });
+  const task = sendHoldem(payload).then((result) => {
+    if (result.ok) backgroundRetry.delete(key);
+    else {
+      const failures = (backgroundRetry.get(key)?.failures ?? 0) + 1;
+      backgroundRetry.set(key, { failures, until: Date.now() + Math.min(60000, 5000 * 2 ** Math.min(failures - 1, 4)) });
+    }
+    return result;
+  }).finally(() => { backgroundRequests.delete(key); });
+  backgroundRequests.set(key, task);
+  return task;
+}
+
+async function sendHoldem(payload: Record<string, unknown>): Promise<HoldemReply> {
+  try {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) return { ok: false, error: "로그인이 필요합니다." } as { ok: boolean; error?: string; id?: string; hole?: Card[]; handNo?: number; changed?: boolean; cards?: Record<string, Card[]> };
@@ -122,6 +146,7 @@ async function callHoldem(payload: Record<string, unknown>) {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
+  if (!response.ok && response.status >= 500) return { ok: false, error: "서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요." };
   return (await response.json().catch(() => ({ ok: false, error: "응답 오류" }))) as {
     ok: boolean;
     error?: string;
@@ -131,6 +156,9 @@ async function callHoldem(payload: Record<string, unknown>) {
     changed?: boolean;
     cards?: Record<string, Card[]>; // 👀 관전자용 손패 (watchCards)
   };
+  } catch {
+    return { ok: false, error: "서버 연결이 불안정합니다. 잠시 후 다시 시도해 주세요." };
+  }
 }
 
 // 멈춘 테이블 정리 요청 (로비 · 게임 목록을 열어 둔 사람 누구든, 20초에 한 번)
