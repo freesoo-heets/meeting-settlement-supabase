@@ -482,7 +482,6 @@ export function HoldemTableView({
                     ))}
                   </div>
                   <div className="hdPill">
-                    <span className="hdAvatar">{shortName(p.name).slice(0, 1)}</span>
                     <span className="hdPillText">
                       <span>{shortName(p.name)}</span>
                       <b>{fmt(chipsShown(p.id))}</b>
@@ -541,7 +540,6 @@ export function HoldemTableView({
                 })}
               </div>
               <div className="hdPill me">
-                <span className="hdAvatar">{shortName(bottom.name).slice(0, 1)}</span>
                 <span className="hdPillText">
                   <span>{best && base === meIndex ? HAND_NAME[best.score[0]] : shortName(bottom.name)}</span>
                   <b>{fmt(chipsShown(base))}</b>
