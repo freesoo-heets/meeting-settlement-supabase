@@ -1,4 +1,5 @@
 "use client";
+import { ColorModeButton } from "./ColorMode";
 
 // 🃏 텍사스 홀덤 — 테이블 화면(연습판 · 온라인 공용) + 🤖 연습판
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -192,15 +193,6 @@ export function HoldemTableView({
   const emoteAt = (member?: string) => (member ? emotes.filter((e) => e.member === member) : []);
   const watcherEmotes = emotes.filter((e) => !table.players.some((p) => !p.empty && p.member === e.member));
   useGameViewport();
-  const [darkMode, setDarkMode] = useState(true);
-  useEffect(() => {
-    try { setDarkMode(window.localStorage.getItem("holdem-color-mode") !== "light"); } catch { /* use default */ }
-  }, []);
-  const toggleColorMode = () => {
-    const next = !darkMode;
-    setDarkMode(next);
-    try { window.localStorage.setItem("holdem-color-mode", next ? "dark" : "light"); } catch { /* current view still updates */ }
-  };
   const [ranksOpen, setRanksOpen] = useState(false); // 휴대폰: 족보표 펼치기
   const n = table.players.length;
   const base = meIndex >= 0 ? meIndex : 0;
@@ -412,7 +404,7 @@ export function HoldemTableView({
 
   return (
     <div className="meetingModalBackdrop gameBackdrop" role="presentation">
-      <section className={`meetingModal gameModal hdModal${darkMode ? "" : " hdLight"}`} role="dialog" aria-modal="true" aria-label="텍사스 홀덤">
+      <section className="meetingModal gameModal hdModal" role="dialog" aria-modal="true" aria-label="텍사스 홀덤">
         <header className="hdTop">
           {onBack && <button className="hdIconBtn" onClick={onBack} aria-label="뒤로">‹</button>}
           <div className="hdTitle">
@@ -420,7 +412,7 @@ export function HoldemTableView({
             <span>{subtitle}</span>
           </div>
           {headerExtra}
-          <button type="button" className="hdIconBtn hdThemeBtn" onClick={toggleColorMode} aria-pressed={darkMode} aria-label="다크 모드" title={darkMode ? "라이트 모드로 전환" : "다크 모드로 전환"}>{darkMode ? "☀" : "☾"}</button>
+          <ColorModeButton />
           <button className="hdIconBtn hdSound" onClick={sound.toggle} aria-label={sound.on ? "소리 끄기" : "소리 켜기"} title={sound.on ? "소리 끄기" : "소리 켜기"}>
             {sound.on ? "🔊" : "🔇"}
           </button>

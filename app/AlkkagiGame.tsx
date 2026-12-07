@@ -1,4 +1,5 @@
 "use client";
+import { ColorModeButton } from "./ColorMode";
 
 import { useGameViewport } from "./useGameViewport";
 import { playAlkLose, playAlkTick, playAlkWin, playClack, playFall, playFlick, playPull, resetPull, useGameSound } from "./gameSound";
@@ -429,6 +430,7 @@ export default function AlkkagiGame({
             <h2>🥏 알까기</h2>
           </div>
           <div className="gameHeaderActions">
+          <ColorModeButton />
             {onBack && <button className="smallButton ghost" onClick={onBack}>← 게임</button>}
             <button className="modalCloseButton" onClick={onClose}>×</button>
           </div>

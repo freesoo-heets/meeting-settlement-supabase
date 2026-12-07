@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./design-polish.css";
 import "./design-polish-phase2.css";
+import "./color-mode.css";
+import { ColorModeProvider } from "./ColorMode";
 
 const siteUrl = "https://gangseojjinc.vercel.app";
 
@@ -38,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body><ColorModeProvider>{children}</ColorModeProvider></body>
     </html>
   );
 }
