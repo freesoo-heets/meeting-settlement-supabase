@@ -1,4 +1,5 @@
 "use client";
+import { ColorModeButton } from "./ColorMode";
 
 // 🃏 텍사스 홀덤 — 테이블 화면(연습판 · 온라인 공용) + 🤖 연습판
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -411,6 +412,7 @@ export function HoldemTableView({
             <span>{subtitle}</span>
           </div>
           {headerExtra}
+          <ColorModeButton />
           <button className="hdIconBtn hdSound" onClick={sound.toggle} aria-label={sound.on ? "소리 끄기" : "소리 켜기"} title={sound.on ? "소리 끄기" : "소리 켜기"}>
             {sound.on ? "🔊" : "🔇"}
           </button>

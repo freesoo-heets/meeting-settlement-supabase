@@ -1,4 +1,5 @@
 "use client";
+import { ColorModeButton } from "./ColorMode";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -630,6 +631,7 @@ export default function WordGame({ onClose, onBack, currentMemberId, myName, myP
             ‹
           </button>
           <h2>단어게임</h2>
+          <ColorModeButton />
           <button className="wdIcon" aria-label="메뉴" onClick={() => setMenu((m) => !m)}>
             ⋯
           </button>

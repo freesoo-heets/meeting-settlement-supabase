@@ -1,0 +1,57 @@
+/* Shared appearance — independent from the existing Christmas/default season. */
+.siteColorToolbar { display:flex; justify-content:flex-end; padding:8px max(14px,calc((100% - 1240px)/2)) 0; }
+.siteColorButton { display:inline-flex; align-items:center; justify-content:center; gap:6px; flex:none; min-width:36px; min-height:36px; padding:5px 9px; border:1px solid #cbd5e1; border-radius:10px; background:#fff; color:#334155; font-size:13px; font-weight:700; line-height:1; }
+.siteColorButton > span:first-child {font-size:20px;}
+.siteColorButton:focus-visible {outline:2px solid #38bdf8;outline-offset:2px;}
+body:has(.gameModal .siteColorButton) .siteColorToolbar { visibility:hidden; }
+.wdHeader:has(.siteColorButton) {grid-template-columns:44px minmax(0,1fr) 40px 44px;}
+.wdHeader .siteColorButton {justify-self:center;}
+@media(max-width:520px) {
+ .hdTop {gap:4px;}
+ .hdTop .hdIconBtn,.hdTop .siteColorButton {flex:none;width:32px;min-width:32px;padding:3px;}
+ .hdTop .hdRanksBtn {padding-inline:7px;}
+ .hdTop .hdWatch {max-width:68px;}
+ .hdTitle strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+ .gameHeaderActions,.gameHubTools {flex-wrap:wrap;}
+}
+html[data-color-mode="dark"] {
+ --mode-surface:#182334; --mode-subtle:#202e40; --mode-text:#edf2f8;
+ --mode-muted:#b5c2d3; --mode-border:#3b4b61; --mode-link:#a5b4fc;
+ --mode-danger:#fca5a5; --mode-danger-bg:#49252d; --mode-success:#86efac;
+ --ui-table-border:var(--mode-border); --ui-text-secondary:var(--mode-muted);
+}
+html[data-color-mode="dark"],html[data-color-mode="dark"] body {background:#101827;color:var(--mode-text);}
+html[data-color-mode="dark"] .siteColorButton {background:#243247;color:#f1f5f9;border-color:#52637b;}
+html[data-color-mode="dark"] :is(.pageShell,.botAdmin,.meetingModal:not(.hdModal),.wdModal) {color:var(--mode-text);}
+html[data-color-mode="dark"] :is(.panel,.summaryCard,.loginUserBox,.mobileBottomNav,.mobileMoreSheet,.mainTabs,.meetingModal:not(.hdModal),.botAdmin,.ticketBuyBox,.extraFeaturesMenu,.extraFeaturesDialogLink,.meetingMetricCard,.meetingDashboardTitle,.memberDemographics,.chatLogRow,.botChange,.gameHubCard,.omokCard,.cmChat .catchChatLog) {background:var(--mode-surface);color:var(--mode-text);border-color:var(--mode-border);}
+html[data-color-mode="dark"] :is(.pageShell,.botAdmin,.meetingModal:not(.hdModal)) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea) {background:var(--mode-subtle);color:var(--mode-text);border-color:var(--mode-border);}
+html[data-color-mode="dark"] :is(.pageShell,.botAdmin,.meetingModal:not(.hdModal)) :is(th,td) {border-color:var(--mode-border);}
+html[data-color-mode="dark"] .pageShell :is(th,td) {background-color:var(--mode-surface);color:var(--mode-text);}
+html[data-color-mode="dark"] :is(.muted,.monthControl,.tabButton:not(.active),.meetingDashboardTitle p,.meetingMetricCard>span,.meetingMetricCard>small,.dashboardEyebrow,.omokMine,.omokCard span,.omokStatus,.gameHubHead span,.gameHubRoom em,.gameResultSub,.sqRule,.sqPresent,.sqVolume,.sqSetup>strong) {color:var(--mode-muted);}
+html[data-color-mode="dark"] :is(.omokMine strong,.catchOverlay strong,.catchChatLine b,.sqStage .cmRanking li) {color:var(--mode-text);}
+html[data-color-mode="dark"] :is(.smallButton.ghost,.tinyButton.ghost,.themeToggle,.modalCloseButton,.gameSoundToggle,.pointHistoryPager button,.ratingTabs button,.ticketBuyStepper button,.ticketBuyQuick button:not(.on),.sqChips button:not(.active),.botAdminList button,.botAdminAbout,.chatLogButton) {background:var(--mode-subtle);color:var(--mode-text);border-color:var(--mode-border);}
+html[data-color-mode="dark"] :is(.tabButton.active,.mobileBottomNav>button.active) {background:#40346b;color:#f1eaff;}
+html[data-color-mode="dark"][data-theme="christmas"] :is(.tabButton.active,.mobileBottomNav>button.active) {background:#a92f38;color:#fff;}
+html[data-color-mode="dark"] :is(.dashboardEmpty,.ticketBuyNote,.cmRanking li,.cmPlayers li.empty .cmAvatar,.omokPickerList button:hover) {background:var(--mode-subtle);color:var(--mode-text);}
+html[data-color-mode="dark"] .wdModal {--wd-line:#53647b;--wd-kbd:#111c2b;background:#182334;color:#edf2f8;}
+html[data-color-mode="dark"] .wdModal :is(.wdHeader,.wdMenu,.wdIntro,.wdRecentRow,.wdBottom,.wdResult,.wdDict,.wdChatLog,.wdChatInput input,.wdDictSearch input,.wdDictRow button) {background:var(--mode-surface);color:var(--mode-text);border-color:var(--mode-border);}
+html[data-color-mode="dark"] .wdModal :is(.wdHint,.wdNote,.wdMine,.wdIntro p,.wdIntro ul,.wdRecord span,.wdRecentRow span,.wdRecentRow i,.wdPlayerState span,.wdAsk p,.wdWordNote,.wdDictNote,.wdDictTitle,.wdDictRow>span,.wdIcon,.wdMenu button,.wdWordAct,.wdTabs button) {color:var(--mode-muted);}
+html[data-color-mode="dark"] .wdModal :is(.wdMenu button:hover,.wdTabs button.on) {background:var(--mode-subtle);color:var(--mode-text);}
+html[data-color-mode="dark"] .wdModal :is(.wdTile,.wdKey):not(.g):not(.y):not(.x) {background:#26364b;color:#f1f5f9;border-color:#53647b;}
+/* Preserve answer-state colors and their contrast. */
+html[data-color-mode="dark"] .wdModal :is(.wdTile,.wdKey,.wdChip):is(.g,.y,.x),html[data-color-mode="dark"] .wdModal :is(.wdBig,.wdChatInput button,.wdDictSearch button) {color:#222;}
+html[data-color-mode="dark"] .wdModal .wdRecentRow em.won {color:#86efac;}
+html[data-color-mode="dark"] .wdModal .wdRecentRow em.lost {color:#b5c2d3;}
+html[data-color-mode="dark"] .wdModal .wdWatch {background:#173c2c;color:#86efac;}
+html[data-color-mode="dark"] .wdModal .wdWatch span {color:#d1fae5;}
+/* Holdem retains its casino felt and card faces; only surrounding UI changes. */
+html:not([data-color-mode="dark"]) .hdModal {
+ --hd-ink:#17243b;--hd-dim:#475569;--hd-gold:#875300;--hd-panel:#f8fafc;--hd-line:#a8b8ce;
+ background:radial-gradient(ellipse at top,#fff 0%,#e2e8f0 80%);
+}
+html:not([data-color-mode="dark"]) .hdModal .hdRail {--hd-ink:#e5e7eb;--hd-dim:#cbd5e1;--hd-gold:#f5c451;--hd-panel:rgba(8,12,28,.9);--hd-line:rgba(148,163,184,.45);}
+html:not([data-color-mode="dark"]) .hdModal .hdPill.me .hdPillText span {color:#5b21b6;}
+html:not([data-color-mode="dark"]) .hdModal :is(.hdIconBtn,.hdRanksBtn,.hdWatch,.hdPass,.hdBar button:not(.call):not(.next):not(.hdShowBtn),.hdEmoteBar .omokEmoteButton) {background:#fff;border-color:#a8b8ce;}
+html:not([data-color-mode="dark"]) .hdModal :is(.hdRanks,.hdRanksWrap.open .hdRanks,.hdWatchList,.hdPassAlert) {background:#fff;color:var(--hd-ink);}
+html:not([data-color-mode="dark"]) .hdModal :is(.hdCost.lose,.hdBar button.allin,.hdRanksBtn.stand,.hdSeatTools .stand,.hdPass.low) {color:#b91c1c;}
+html:not([data-color-mode="dark"]) .hdModal .hdSeatTools .watchOn {color:#075985;}

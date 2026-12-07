@@ -1,4 +1,5 @@
 "use client";
+import { ColorModeButton } from "./ColorMode";
 
 import { useGameViewport } from "./useGameViewport";
 import { playLose, playStone, playTick, playWin, useGameSound } from "./gameSound";
@@ -509,6 +510,7 @@ export default function OmokGame({ onClose, onBack, initialGameId, currentMember
             <h2>🏁 오목 대결</h2>
           </div>
           <div className="gameHeaderActions">
+          <ColorModeButton />
             {onBack && <button className="smallButton ghost" onClick={onBack}>← 게임</button>}
             <button className="modalCloseButton" onClick={onClose}>×</button>
           </div>

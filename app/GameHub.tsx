@@ -1,4 +1,5 @@
 "use client";
+import { ColorModeButton } from "./ColorMode";
 
 import { useGameViewport } from "./useGameViewport";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -361,6 +362,7 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
             <h2>🎮 게임</h2>
           </div>
           <div className="gameHubTools">
+          <ColorModeButton />
             <button className="smallButton" onClick={() => setShowPoints(true)}>🏆 점수순위</button>
             <button className="smallButton" onClick={() => setShowTicket(true)}>🎫 티켓구매</button>
           </div>
