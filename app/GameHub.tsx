@@ -11,6 +11,7 @@ import SongQuizGame from "./SongQuizGame";
 import { topicLabel } from "../lib/songQuiz";
 import HoldemOnline, { sweepHoldem } from "./HoldemOnline";
 import RatingBoard from "./RatingBoard";
+import HoldemRankBoard from "./HoldemRankBoard";
 import TicketBuy from "./TicketBuy";
 import WordGame, { agoText } from "./WordGame";
 import { holdemTableLabel, holdemTableNumbers } from "../lib/holdemNo";
@@ -98,12 +99,13 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
   // quietMs: 마지막 입력(또는 시작) 뒤 지난 시간 — 읽은 시각 기준
   const [wordLive, setWordLive] = useState<Array<{ id: string; name: string; status: string; tries: number; max_tries: number; member_id: string; quietMs: number }>>([]);
   const [ratingKind, setRatingKind] = useState<"omok" | "alkkagi" | null>(null);
+  const [showHoldemRank, setShowHoldemRank] = useState(false);
   const [showPoints, setShowPoints] = useState(false);
 
   // 📱 휴대폰 · 브라우저 뒤로가기: 사이트를 떠나지 않고 창을 한 단계씩 닫는다
   //  화면을 열 때 기록을 한 칸씩 넣고, 뒤로가기는 그 칸을 빼기만 한다
   //  (뒤로가기 뒤에 칸을 다시 넣으면 터치 없이 만든 기록이 되어 브라우저가 건너뛰고 사이트를 나가 버린다)
-  const level = 1 + (active ? 1 : 0) + (showTicket || ratingKind || showPoints ? 1 : 0);
+  const level = 1 + (active ? 1 : 0) + (showTicket || ratingKind || showHoldemRank || showPoints ? 1 : 0);
   const pushed = useRef(0);
   const ownPops = useRef(0); // ‹ · × 로 닫으며 직접 뺀 칸 (뒤로가기가 아니다)
   const closeHub = useRef(onClose);
@@ -135,6 +137,7 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
       }
       setShowTicket(false);
       setRatingKind(null);
+      setShowHoldemRank(false);
       setShowPoints(false);
       setActive(null);
     };
@@ -369,6 +372,7 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
           <button className="modalCloseButton" onClick={onClose}>×</button>
         </div>
         {ratingKind && <RatingBoard initialKind={ratingKind} onClose={() => setRatingKind(null)} />}
+        {showHoldemRank && <HoldemRankBoard onClose={() => setShowHoldemRank(false)} />}
         {showPoints && pointBoard(() => setShowPoints(false))}
         {showTicket && (
           <TicketBuy
@@ -492,6 +496,7 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
                 <strong>텍사스 홀덤</strong>
                 <span>바이인 1,000점 · 점수 내기 · 2~6명</span>
               </div>
+              <button className="smallButton gameHubRank" onClick={() => setShowHoldemRank(true)}>🏆 랭킹</button>
               <button className="smallButton" onClick={() => setActive({ kind: "holdem", id: "" })}>방 만들기</button>
             </div>
             <div className="gameHubRooms">
