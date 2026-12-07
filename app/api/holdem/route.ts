@@ -162,11 +162,24 @@ async function save(admin: Admin, row: TableRow, version: number, ctx: Ctx) {
     })
     .eq("id", row.id)
     .lt("version", next);
-  await Promise.all(
-    [...ctx.seatUpdates].map(([id, fields]) =>
-      admin.from("holdem_seats").update({ ...fields, updated_at: at }).eq("id", id).eq("status", "seated"),
-    ),
-  );
+  // ★ 자리 기록 저장이 실패해도 조용히 넘어가면 '테이블에선 나갔는데 자리는 앉아 있음' 으로 남아 새 자리를 못 앉고 점수도 환불이 안 된다
+  //   (2026-12-07 DB 응답이 막힌 동안 숨차 · 차니). 실패한 것만 몇 번 다시 시도하고, 끝내 안 되면 기록을 남긴다.
+  const pending = [...ctx.seatUpdates];
+  for (let attempt = 0; attempt < 4 && pending.length; attempt += 1) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+    const results = await Promise.all(
+      pending.map(async ([id, fields]) => {
+        try {
+          const { error } = await admin.from("holdem_seats").update({ ...fields, updated_at: at }).eq("id", id).eq("status", "seated");
+          return !error;
+        } catch {
+          return false;
+        }
+      }),
+    );
+    for (let i = results.length - 1; i >= 0; i -= 1) if (results[i]) pending.splice(i, 1);
+  }
+  if (pending.length) console.error("holdem_seats 저장 실패", row.id, pending.map(([id]) => id).join(","));
   return true;
 }
 
