@@ -1400,7 +1400,7 @@ export default function Home() {
       });
     };
     void refresh();
-    const timer = window.setInterval(() => void refresh(), 4000);
+    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 10000);
     const onVisible = () => void refresh();
     document.addEventListener("visibilitychange", onVisible);
     return () => {

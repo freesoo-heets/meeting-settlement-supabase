@@ -191,7 +191,7 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
   useEffect(() => {
     if (active) return;
     void load();
-    const timer = window.setInterval(() => void load(), 4000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 10000);
     return () => window.clearInterval(timer);
   }, [load, active]);
 

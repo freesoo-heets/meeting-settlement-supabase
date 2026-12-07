@@ -308,7 +308,7 @@ export default function AlkkagiGame({
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), live ? 1500 : 3000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, live ? 2500 : 6000);
     return () => window.clearInterval(timer);
   }, [load, live]);
 

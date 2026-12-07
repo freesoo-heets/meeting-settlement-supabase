@@ -224,7 +224,7 @@ function HoldemLobby({
   }, [currentMemberId]);
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), 4000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 8000);
     return () => window.clearInterval(timer);
   }, [load]);
 
@@ -509,7 +509,7 @@ function HoldemRoom({
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "holdem_seats", filter: `table_id=eq.${tableId}` }, () => void load())
       .subscribe();
-    const timer = window.setInterval(() => void load(), 5000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 8000);
     return () => {
       window.clearInterval(timer);
       void supabase.removeChannel(channel);
