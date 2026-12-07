@@ -7602,3 +7602,12 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdSeat { width: 100px; }
   .hdPill { padding: 6px 10px; }
 }
+
+/* 2026-12-07 홀덤: 닉네임은 왼쪽, 칩(점수)은 오른쪽 · 관전 공개 표시는 자리표 오른쪽 아래 작은 배지 */
+.hdPill, .hdPill.me { justify-content: flex-start; }
+.hdPill .hdPillText { flex: 1; min-width: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.hdPill .hdPillText span { flex: 1; min-width: 0; font-size: 12.5px; text-align: left; }
+.hdPill .hdPillText b { flex: none; font-size: 13.5px; text-align: right; }
+.hdPill.me { min-width: 170px; }
+.hdWatchMark { position: absolute; right: 10px; bottom: -9px; margin: 0; padding: 1px 6px; font-size: 10px; line-height: 14px; border-radius: 999px; background: #0c4a6e; border: 1px solid rgba(56, 189, 248, .7); color: #e0f2fe; opacity: 1; z-index: 2; }
+.hdWatchMark::after { content: " 공개"; font-weight: 700; font-size: 9.5px; }
