@@ -86,6 +86,7 @@ async function isBotKey(key: string) {
   try {
     const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/admin/users?per_page=1`, {
       headers: { apikey: key, ...(key.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}) },
+      signal: AbortSignal.timeout(5000),
     });
     if (response.ok) botKeys.add(key);
     return response.ok;
@@ -125,7 +126,8 @@ async function load(admin: Admin, tableId: string) {
   let seats = first;
   if (seats.error?.code === "42703") seats = await seatQuery(`${SEAT_BASE},rebuy_state,rebuy_count,last_rebuy`);
   if (seats.error?.code === "42703") seats = await seatQuery(SEAT_BASE);
-  if (!table.data || !secret.data || seats.error) return null;
+  if (table.error || secret.error || seats.error) throw new Error("holdem database read failed");
+  if (!table.data || !secret.data) return null;
   return {
     row: table.data as TableRow,
     state: secret.data.state as Table,
@@ -145,7 +147,8 @@ async function save(admin: Admin, row: TableRow, version: number, ctx: Ctx) {
     .eq("table_id", row.id)
     .eq("version", version)
     .select("table_id");
-  if (error || (data ?? []).length !== 1) return false;
+  if (error) throw new Error("holdem database write failed");
+  if ((data ?? []).length !== 1) return false;
   const at = new Date().toISOString();
   // ★ 화면이 보는 테이블(view)을 먼저 저장하고, 자리 기록은 그 뒤에 한꺼번에 (예전: 자리 하나씩 차례로 저장한 뒤 테이블 → 화면이 늦게 바뀜, 2026-11-17)
   await admin
@@ -247,6 +250,15 @@ async function requestSeat(admin: Admin, memberId: string, table: { id: string; 
 const ACTIONS = ["fold", "check", "call", "raise", "allin"];
 
 export async function POST(request: Request) {
+  try {
+    return await handlePost(request);
+  } catch (error) {
+    console.error("holdem request failed", error);
+    return NextResponse.json({ ok: false, error: "서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요." }, { status: 503 });
+  }
+}
+
+async function handlePost(request: Request) {
   const admin = getServerAdmin();
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const action = String(body.action ?? "");
