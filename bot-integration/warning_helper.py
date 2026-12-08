@@ -32,8 +32,12 @@ def handle(chat, command, arg, admin_room):
     if command=="!내경고":
         reply("개인 경고 사유는 모임페이지 /member-warnings에서 비공개 확인해주세요.")
         return True
-    if not admin_helper.is_admin(chat=chat) or room!=str(admin_room):
-        reply("운영진방에서 등록된 운영진만 사용할 수 있습니다.")
+    if not admin_helper.is_admin(chat=chat):
+        reply("등록된 운영진만 사용할 수 있습니다.")
+        return True
+    # irispy dispatch is restricted to the configured main/admin rooms.
+    if room!=str(admin_room) and command!="!경고":
+        reply("상세 조회 및 경고 관리는 운영진방에서 이용해주세요.")
         return True
     try:
         uid=str(chat.sender.id)
