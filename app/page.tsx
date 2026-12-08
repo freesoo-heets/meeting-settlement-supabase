@@ -5296,8 +5296,6 @@ async function setAttendanceMembers(memberIds: string[]) {
               )}
             </div>
 
-            <div style={{margin:"12px 0"}}><a className="smallButton ghost" href="/member-warnings">⚠️ 누적경고 관리 / 내 경고</a></div>
-
             {isAdmin && showAdminMemberAdd && (
               <div className="memberAddDrawer">
                 <div className="memberAddDrawerHead">
