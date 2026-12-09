@@ -1384,8 +1384,13 @@ export default function Home() {
   useEffect(() => {
     if (!showGames || !myPointUid) return;
     let stopped = false;
-    const refresh = async () => {
-      if (document.visibilityState === "hidden") return;
+    let running = false;
+    let lastRead = 0;
+    const refresh = async (force = false) => {
+      if (stopped || running || document.hidden || (!force && Date.now() - lastRead < 10000)) return;
+      running = true;
+      lastRead = Date.now();
+      try {
       const { data, error } = await supabase
         .from("bot_points")
         .select("kakao_uid,name,full_name,exp,rank,trophies,tickets,season,last_active,synced_at")
@@ -1398,15 +1403,19 @@ export default function Home() {
         if (old && old.exp === fresh.exp && old.tickets === fresh.tickets && old.trophies === fresh.trophies) return rows;
         return old ? rows.map((row) => (row.kakao_uid === fresh.kakao_uid ? fresh : row)) : [...rows, fresh];
       });
+      } finally { running = false; }
     };
-    void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 10000);
-    const onVisible = () => void refresh();
+    void refresh(true);
+    const timer = window.setInterval(() => { void refresh(); }, 30000);
+    const onVisible = () => { if (!document.hidden) void refresh(true); };
+    const onGameReturn = () => void refresh(true);
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("jjinchin:points-refresh", onGameReturn);
     return () => {
       stopped = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("jjinchin:points-refresh", onGameReturn);
     };
   }, [showGames, myPointUid]);
 
@@ -2150,6 +2159,41 @@ async function setAttendanceMembers(memberIds: string[]) {
     return (found?.pay_account ?? "").trim();
   }
 
+  // Refresh just the affected records, preserving attendance state and other meetings.
+  async function refreshMeetingFields(meetingId: string, columns: "id,pay_to,pay_account" | "id,pay_account" | "id,cost") {
+    const { data, error } = await supabase.from("meetings").select(columns).eq("id", meetingId).maybeSingle();
+    if (error || !data) {
+      await loadAll();
+      return;
+    }
+    const patch = data as unknown as Partial<Pick<MeetingRow, "cost" | "pay_to" | "pay_account">>;
+    setMeetings((current) => current.map((item) => item.id === meetingId ? { ...item, ...patch } : item));
+  }
+
+  async function refreshMeetingCosts(meetingId: string, tables: ("settlement_adjustments" | "meeting_prepayments" | "meeting_guests")[]) {
+    const results = await Promise.all(tables.map(async (table) => {
+      if (table === "meeting_guests") {
+        const result = await supabase.from(table).select("id,meeting_id,name,fixed_amount,created_at").eq("meeting_id", meetingId).order("created_at", { ascending: true });
+        return { table, ...result };
+      }
+      const result = await supabase.from(table).select("id,meeting_id,member_id,amount").eq("meeting_id", meetingId);
+      return { table, ...result };
+    }));
+    if (results.some((result) => result.error)) {
+      await loadAll();
+      return;
+    }
+    for (const result of results) {
+      if (result.table === "meeting_guests") {
+        setMeetings((current) => current.map((item) => item.id === meetingId ? { ...item, guests: (result.data ?? []) as unknown as MeetingGuest[] } : item));
+      } else if (result.table === "settlement_adjustments") {
+        setAdjustments((current) => [...current.filter((item) => item.meeting_id !== meetingId), ...((result.data ?? []) as unknown as SettlementAdjustment[])]);
+      } else {
+        setPrepayments((current) => [...current.filter((item) => item.meeting_id !== meetingId), ...((result.data ?? []) as unknown as MeetingPrepayment[])]);
+      }
+    }
+  }
+
   async function savePayee(meeting: Meeting, memberId: string) {
     // 벙주를 고르면 비워 둔다 → 나중에 벙주가 바뀌어도 따라간다
     const payTo = memberId && memberId !== meeting.host_member ? memberId : null;
@@ -2164,7 +2208,7 @@ async function setAttendanceMembers(memberIds: string[]) {
     setPayAccountDraft(null);
     const name = members.find((item) => item.id === memberId)?.name ?? "";
     setNotice(`💸 입금받는 사람을 ${name}님으로 정했어요.${account ? ` (예전 계좌 ${account} 를 불러왔어요)` : ""}`);
-    await loadAll();
+    await refreshMeetingFields(meeting.id, "id,pay_to,pay_account");
   }
 
   async function savePayAccount(meeting: Meeting, value: string) {
@@ -2178,7 +2222,7 @@ async function setAttendanceMembers(memberIds: string[]) {
     }
     setPayAccountDraft(null);
     setNotice(account ? "🏦 계좌를 저장했어요. 정산 글에 같이 나갑니다." : "계좌를 비웠어요. 정산 글에는 입금받는 사람만 나갑니다.");
-    await loadAll();
+    await refreshMeetingFields(meeting.id, "id,pay_account");
   }
 
   function buildSettlementShareText(meeting: Meeting) {
@@ -3347,7 +3391,11 @@ async function setAttendanceMembers(memberIds: string[]) {
       setEditingCostId("");
       setEditingCost("");
       await Promise.all([...attendanceJobs.current]); // 참석 체크 저장이 끝난 뒤에 새로 불러온다
-      await loadAll();
+      await refreshMeetingFields(meetingId, "id,cost");
+      const logs = await supabase.from("activity_logs")
+        .select("id,actor_id,actor_nickname,action,entity_type,entity_id,description,created_at")
+        .order("created_at", { ascending: false }).limit(20);
+      if (!logs.error) setActivityLogs((logs.data ?? []) as ActivityLog[]);
     }
     setSaving(false);
   }
@@ -3366,7 +3414,7 @@ async function setAttendanceMembers(memberIds: string[]) {
     if (error) setNotice(`게스트 추가 실패: ${error.message}`);
     else {
       setNewGuestName("");
-      await loadAll();
+      await refreshMeetingCosts(selectedMeeting.id, ["meeting_guests"]);
     }
     setSaving(false);
   }
@@ -3381,7 +3429,7 @@ async function setAttendanceMembers(memberIds: string[]) {
       .eq("id", guest.id);
 
     if (error) setNotice(`게스트 삭제 실패: ${error.message}`);
-    else await loadAll();
+    else await refreshMeetingCosts(guest.meeting_id, ["meeting_guests"]);
     setSaving(false);
   }
 
@@ -3439,7 +3487,7 @@ async function setAttendanceMembers(memberIds: string[]) {
         delete next[memberId];
         return next;
       });
-      await loadAll();
+      await refreshMeetingCosts(selectedMeeting.id, ["settlement_adjustments"]);
     }
     setSaving(false);
   }
@@ -3455,7 +3503,7 @@ async function setAttendanceMembers(memberIds: string[]) {
       .eq("member_id", memberId);
 
     if (error) setNotice(`특정금액 해제 실패: ${error.message}`);
-    else await loadAll();
+    else await refreshMeetingCosts(selectedMeeting.id, ["settlement_adjustments"]);
     setSaving(false);
   }
 
@@ -3503,7 +3551,7 @@ async function setAttendanceMembers(memberIds: string[]) {
         delete next[guest.id];
         return next;
       });
-      await loadAll();
+      await refreshMeetingCosts(guest.meeting_id, ["meeting_guests"]);
     }
     setSaving(false);
   }
@@ -3516,7 +3564,7 @@ async function setAttendanceMembers(memberIds: string[]) {
       .eq("id", guestId);
 
     if (error) setNotice(`게스트 금액 해제 실패: ${error.message}`);
-    else await loadAll();
+    else { if (selectedMeeting) await refreshMeetingCosts(selectedMeeting.id, ["meeting_guests"]); else await loadAll(); }
     setSaving(false);
   }
 
@@ -3629,6 +3677,7 @@ async function setAttendanceMembers(memberIds: string[]) {
 
     if (error) {
       setNotice(`비용 배분 저장 실패: ${error.message}`);
+      await refreshMeetingCosts(selectedMeeting.id, ["settlement_adjustments", "meeting_prepayments"]);
     } else {
       setMemberFixedDrafts((current) => {
         const next = { ...current };
@@ -3640,7 +3689,7 @@ async function setAttendanceMembers(memberIds: string[]) {
         delete next[memberId];
         return next;
       });
-      await loadAll();
+      await refreshMeetingCosts(selectedMeeting.id, ["settlement_adjustments", "meeting_prepayments"]);
     }
 
     setSaving(false);
