@@ -2166,7 +2166,8 @@ async function setAttendanceMembers(memberIds: string[]) {
       await loadAll();
       return;
     }
-    setMeetings((current) => current.map((item) => item.id === meetingId ? { ...item, ...data } : item));
+    const patch = data as unknown as Partial<Pick<MeetingRow, "cost" | "pay_to" | "pay_account">>;
+    setMeetings((current) => current.map((item) => item.id === meetingId ? { ...item, ...patch } : item));
   }
 
   async function refreshMeetingCosts(meetingId: string, tables: ("settlement_adjustments" | "meeting_prepayments" | "meeting_guests")[]) {
@@ -2184,11 +2185,11 @@ async function setAttendanceMembers(memberIds: string[]) {
     }
     for (const result of results) {
       if (result.table === "meeting_guests") {
-        setMeetings((current) => current.map((item) => item.id === meetingId ? { ...item, guests: (result.data ?? []) as MeetingGuest[] } : item));
+        setMeetings((current) => current.map((item) => item.id === meetingId ? { ...item, guests: (result.data ?? []) as unknown as MeetingGuest[] } : item));
       } else if (result.table === "settlement_adjustments") {
-        setAdjustments((current) => [...current.filter((item) => item.meeting_id !== meetingId), ...((result.data ?? []) as SettlementAdjustment[])]);
+        setAdjustments((current) => [...current.filter((item) => item.meeting_id !== meetingId), ...((result.data ?? []) as unknown as SettlementAdjustment[])]);
       } else {
-        setPrepayments((current) => [...current.filter((item) => item.meeting_id !== meetingId), ...((result.data ?? []) as MeetingPrepayment[])]);
+        setPrepayments((current) => [...current.filter((item) => item.meeting_id !== meetingId), ...((result.data ?? []) as unknown as MeetingPrepayment[])]);
       }
     }
   }
