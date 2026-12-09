@@ -58,8 +58,17 @@ export async function loadPlayer(admin: Admin, memberId: string): Promise<Player
   if ("error" in member) return member;
 
   const normalize = (value: string) => value.split(" ").join("").toLowerCase();
-  const { data } = await admin.from("bot_points").select("kakao_uid,name,exp,tickets");
-  const rows = (data ?? []).filter((row) => normalize(row.name) === normalize(member.name));
+  const key = normalize(member.name);
+  // Narrow the result without changing the original whitespace-insensitive
+  // nickname match. Special characters use the legacy query for compatibility.
+  const base = () => admin.from("bot_points").select("kakao_uid,name,exp,tickets");
+  const safe = /^[a-z0-9가-힣ㄱ-ㅎㅏ-ㅣ]+$/.test(key);
+  const pattern = "%" + Array.from(key).join("%") + "%";
+  const result = safe ? await base().ilike("name", pattern).order("exp", { ascending: false }) : await base();
+  const fallback = safe && (result.error || !(result.data ?? []).some((row) => normalize(row.name) === key));
+  const { data, error } = fallback ? await base() : result;
+  if (error) return { error: "점수판 조회에 실패했습니다. 잠시 후 다시 시도해주세요.", status: 503 };
+  const rows = (data ?? []).filter((row) => normalize(row.name) === key);
   rows.sort((a, b) => b.exp - a.exp);
   const point = rows[0];
   if (!point) return { error: "카톡 봇 점수판에서 회원님을 찾지 못했습니다. (닉네임 확인)", status: 403 };
