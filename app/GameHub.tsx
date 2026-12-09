@@ -198,7 +198,10 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
     return () => window.clearInterval(timer);
   }, [load, active]);
 
-  const back = () => setActive(null);
+  const back = () => {
+    setActive(null);
+    window.dispatchEvent(new Event("jjinchin:points-refresh"));
+  };
 
   // 관리자 테스트: 바로 만들어 그 판으로 들어간다
   const [testing, setTesting] = useState(false);
