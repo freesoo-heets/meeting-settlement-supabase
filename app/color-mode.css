@@ -44,14 +44,4 @@ html[data-color-mode="dark"] .wdModal .wdRecentRow em.won {color:#86efac;}
 html[data-color-mode="dark"] .wdModal .wdRecentRow em.lost {color:#b5c2d3;}
 html[data-color-mode="dark"] .wdModal .wdWatch {background:#173c2c;color:#86efac;}
 html[data-color-mode="dark"] .wdModal .wdWatch span {color:#d1fae5;}
-/* Holdem retains its casino felt and card faces; only surrounding UI changes. */
-html:not([data-color-mode="dark"]) .hdModal {
- --hd-ink:#17243b;--hd-dim:#475569;--hd-gold:#875300;--hd-panel:#f8fafc;--hd-line:#a8b8ce;
- background:radial-gradient(ellipse at top,#fff 0%,#e2e8f0 80%);
-}
-html:not([data-color-mode="dark"]) .hdModal .hdRail {--hd-ink:#e5e7eb;--hd-dim:#cbd5e1;--hd-gold:#f5c451;--hd-panel:rgba(8,12,28,.9);--hd-line:rgba(148,163,184,.45);}
-html:not([data-color-mode="dark"]) .hdModal .hdPill.me .hdPillText span {color:#5b21b6;}
-html:not([data-color-mode="dark"]) .hdModal :is(.hdIconBtn,.hdRanksBtn,.hdWatch,.hdPass,.hdBar button:not(.call):not(.next):not(.hdShowBtn),.hdEmoteBar .omokEmoteButton) {background:#fff;border-color:#a8b8ce;}
-html:not([data-color-mode="dark"]) .hdModal :is(.hdRanks,.hdRanksWrap.open .hdRanks,.hdWatchList,.hdPassAlert) {background:#fff;color:var(--hd-ink);}
-html:not([data-color-mode="dark"]) .hdModal :is(.hdCost.lose,.hdBar button.allin,.hdRanksBtn.stand,.hdSeatTools .stand,.hdPass.low) {color:#b91c1c;}
-html:not([data-color-mode="dark"]) .hdModal .hdSeatTools .watchOn {color:#075985;}
+/* 홀덤은 사이트 라이트/다크 모드와 상관없이 항상 원래 모습(어두운 카지노 화면)으로 보인다 (2026-12-09) */
