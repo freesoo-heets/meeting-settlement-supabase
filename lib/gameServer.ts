@@ -26,25 +26,31 @@ export async function requireMemberId(request: Request, admin: Admin): Promise<{
   return { memberId: profile.member_id as string };
 }
 
-export async function loadMember(admin: Admin, memberId: string): Promise<{ id: string; name: string } | Fail> {
-  const { data: member } = await admin.from("members").select("id,name,active").eq("id", memberId).maybeSingle();
+type ActiveMember = { id: string; name: string; is_guest: boolean | null };
+
+async function loadActiveMember(admin: Admin, memberId: string): Promise<ActiveMember | Fail> {
+  const { data: member } = await admin.from("members").select("id,name,active,is_guest").eq("id", memberId).maybeSingle();
   if (!member || !member.active) return { error: "활동 중인 회원만 할 수 있습니다.", status: 403 };
-  return { id: member.id, name: member.name };
+  return { id: member.id, name: member.name, is_guest: member.is_guest };
+}
+
+export async function loadMember(admin: Admin, memberId: string): Promise<{ id: string; name: string } | Fail> {
+  const member = await loadActiveMember(admin, memberId);
+  return "error" in member ? member : { id: member.id, name: member.name };
 }
 
 // 친선전용: 게스트(또는 카톡 점수판에 없는 사람)는 티켓 없이(free), 그 외 회원은 티켓 1장이 든다 (봇이 시작할 때 차감)
 export async function loadFriendlyPlayer(admin: Admin, memberId: string): Promise<(Player & { free: boolean }) | Fail> {
-  const member = await loadMember(admin, memberId);
+  const member = await loadActiveMember(admin, memberId);
   if ("error" in member) return member;
   const free = { memberId, name: member.name, uid: "friendly", exp: 0, tickets: 0, free: true };
-  const { data: row } = await admin.from("members").select("is_guest").eq("id", memberId).maybeSingle();
-  if (row?.is_guest) return free;
+  if (member.is_guest) return free;
   // 평일 8~20시가 아니면(밤 · 주말 · 공휴일) 누구나 무료. 전적 기록용 user_id 는 남긴다
   if (!isFriendlyTicketTime()) {
-    const player = await loadPlayer(admin, memberId);
+    const player = await loadPlayerPoints(admin, member);
     return "error" in player ? free : { ...player, free: true };
   }
-  const player = await loadPlayer(admin, memberId);
+  const player = await loadPlayerPoints(admin, member);
   if ("error" in player) return free;
   return { ...player, free: false };
 }
@@ -56,7 +62,11 @@ export const FRIENDLY_TICKET_ERROR =
 export async function loadPlayer(admin: Admin, memberId: string): Promise<Player | Fail> {
   const member = await loadMember(admin, memberId);
   if ("error" in member) return member;
+  return loadPlayerPoints(admin, member);
+}
 
+// Reuse the active member checked in this call; never cache balances or permissions across requests.
+async function loadPlayerPoints(admin: Admin, member: { id: string; name: string }): Promise<Player | Fail> {
   const normalize = (value: string) => value.split(" ").join("").toLowerCase();
   const key = normalize(member.name);
   // Narrow the result without changing the original whitespace-insensitive
