@@ -151,7 +151,11 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
     };
   }, []);
 
+  const lobbyRequest = useRef<Promise<void> | null>(null);
+  const lastSweep = useRef(0);
   const load = useCallback(async () => {
+    if (lobbyRequest.current) return lobbyRequest.current;
+    const request = (async () => {
     const [o, a, c, h, w, s] = await Promise.all([
       supabase.from("omok_games").select(STAKE_COLUMNS).in("status", ["open", "challenge", "escrow", "playing"]).order("created_at", { ascending: false }).limit(20),
       supabase.from("alkkagi_games").select(STAKE_COLUMNS).in("status", ["open", "challenge", "escrow", "playing"]).order("created_at", { ascending: false }).limit(20),
@@ -160,42 +164,62 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
       supabase.from("word_games").select("id,name,status,tries,max_tries,member_id,updated_at").eq("status", "playing").order("created_at", { ascending: false }).limit(30),
       supabase.from("song_rooms").select("status,phase,opener_name,topic").eq("is_lobby", true).maybeSingle(),
     ]);
-    setSongLobby((s.data as typeof songLobby) ?? null);
+    if (!s.error) setSongLobby((s.data as typeof songLobby) ?? null);
     const readAt = Date.now();
-    setWordLive(
+    if (!w.error) setWordLive(
       ((w.data ?? []) as Array<Omit<(typeof wordLive)[number], "quietMs"> & { updated_at: string | null }>).map(({ updated_at, ...row }) => ({
         ...row,
         quietMs: updated_at ? readAt - new Date(updated_at).getTime() : 0,
       })),
     );
-    setHoldemTables((h.data ?? []) as typeof holdemTables);
-    if ((h.data ?? []).length > 0) void holdemTableNumbers(supabase, (h.data ?? []) as typeof holdemTables).then(setHoldemNos);
-    if ((h.data ?? []).length > 0) sweepHoldem(); // 멈춘 홀덤 테이블 정리
+    if (!h.error) {
+      setHoldemTables((h.data ?? []) as typeof holdemTables);
+      if ((h.data ?? []).length > 0) {
+        await holdemTableNumbers(supabase, (h.data ?? []) as typeof holdemTables).then(setHoldemNos).catch(() => undefined);
+        if (Date.now() - lastSweep.current >= 30000) {
+          lastSweep.current = Date.now();
+          sweepHoldem(); // 멈춘 홀덤 테이블 정리
+        }
+      }
+    }
     // 테스트 판은 만든 관리자에게만 보인다
     const mineOrReal = (row: StakeRow) => !row.is_test || row.host_member === currentMemberId;
-    setOmok(((o.data ?? []) as StakeRow[]).filter(mineOrReal));
-    setAlkkagi(((a.data ?? []) as StakeRow[]).filter(mineOrReal));
-    setCatchRooms(
+    if (!o.error) setOmok(((o.data ?? []) as StakeRow[]).filter(mineOrReal));
+    if (!a.error) setAlkkagi(((a.data ?? []) as StakeRow[]).filter(mineOrReal));
+    if (!c.error) setCatchRooms(
       ((c.data ?? []) as CatchRow[]).filter(
         (row) => !row.is_test || row.players.some((player) => player.id === currentMemberId),
       ),
     );
+    })();
+    lobbyRequest.current = request;
+    try { await request; } finally {
+      if (lobbyRequest.current === request) lobbyRequest.current = null;
+    }
   }, [currentMemberId]);
 
   // 로비를 열 때 유령 방 정리 (한 번)
   useEffect(() => {
     let mounted = true;
-    void callCatchCleanup(false).then((result) => {
-      if (mounted && result.closed) void load();
+    void callCatchCleanup(false).then(async (result) => {
+      if (mounted && result.closed) {
+        await lobbyRequest.current?.catch(() => undefined);
+        if (mounted) void load().catch(() => undefined);
+      }
     }).catch(() => undefined);
     return () => { mounted = false; };
   }, [load]);
 
   useEffect(() => {
     if (active) return;
-    void load();
-    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 10000);
-    return () => window.clearInterval(timer);
+    const refresh = () => { if (!document.hidden) void load().catch(() => undefined); };
+    refresh();
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [load, active]);
 
   const back = () => {
