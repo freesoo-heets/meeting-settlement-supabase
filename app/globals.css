@@ -7645,3 +7645,19 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
     flex-direction: row;
   }
 }
+
+.rankingPeriodPanel { margin: 18px 0; padding: 18px; }
+.rankingPeriodControls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.rankingPeriodControls label { display: grid; gap: 5px; color: #665d77; font-size: 12px; font-weight: 700; }
+.rankingPeriodControls input, .rankingPeriodControls select { min-height: 38px; padding: 7px 10px; border: 1px solid #ded8eb; border-radius: 10px; background: #fff; color: #302744; }
+.rankingAwardMessage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 14px; padding: 13px 15px; border: 1px solid #eee6d2; border-radius: 13px; background: linear-gradient(110deg, #fffaf0, #fff 65%); }
+.rankingAwardMessage pre { flex: 1 1 420px; max-height: 125px; overflow: auto; margin: 0; color: #51442a; font: inherit; font-size: 12px; line-height: 1.6; white-space: pre-wrap; }
+.rankingAwardMessage small { color: #4b7352; font-weight: 700; }
+@media (max-width: 640px) {
+  .rankingPeriodPanel { padding: 13px; }
+  .rankingPeriodControls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rankingPeriodControls label { min-width: 0; }
+  .rankingPeriodControls input, .rankingPeriodControls select { width: 100%; min-width: 0; }
+  .rankingAwardMessage { align-items: stretch; }
+  .rankingAwardMessage .primaryButton { width: 100%; }
+}
