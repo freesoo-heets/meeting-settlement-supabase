@@ -111,6 +111,7 @@ type SortDirection = "asc" | "desc";
 type AttendeeSort = "selected_first" | "nickname_asc" | "nickname_desc" | "join_desc" | "join_asc" | "last_desc" | "last_asc" | "count_desc";
 type GuestSort = "nickname_asc" | "nickname_desc" | "added_desc" | "added_asc";
 type AppRole = "owner" | "admin" | "user";
+type RankingPeriod = "quarter" | "half" | "year" | "custom";
 
 type Profile = {
   id: string;
@@ -284,6 +285,12 @@ export default function Home() {
   const [ownerExists, setOwnerExists] = useState<boolean | null>(null);
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
+  const [rankingPeriod, setRankingPeriod] = useState<RankingPeriod>("year");
+  const [rankingYear, setRankingYear] = useState(String(new Date().getFullYear()));
+  const [rankingPart, setRankingPart] = useState(1);
+  const [rankingStart, setRankingStart] = useState(`${new Date().getFullYear()}-01-01`);
+  const [rankingEnd, setRankingEnd] = useState(`${new Date().getFullYear()}-12-31`);
+  const [rankingMessageNotice, setRankingMessageNotice] = useState("");
   const [selectedMeetingId, setSelectedMeetingId] = useState("");
   const [multiSettlementIds, setMultiSettlementIds] = useState<string[]>([]); // STEP46_MULTI_SETTLEMENT
   // STEP47_MEETING_UI: presentation state only; settlement logic and data are unchanged.
@@ -1529,6 +1536,28 @@ export default function Home() {
     return ids.size;
   }, [monthMeetings]);
 
+  const rankingRange = useMemo(() => {
+    const year = Number(rankingYear);
+    const startMonth = rankingPeriod === "quarter" ? (rankingPart - 1) * 3 : rankingPeriod === "half" ? (rankingPart - 1) * 6 : 0;
+    const span = rankingPeriod === "quarter" ? 3 : rankingPeriod === "half" ? 6 : 12;
+    const start = rankingPeriod === "custom" ? rankingStart : `${rankingYear}-${String(startMonth + 1).padStart(2, "0")}-01`;
+    const endDate = new Date(Date.UTC(year, startMonth + span, 0));
+    const end = rankingPeriod === "custom"
+      ? rankingEnd
+      : `${endDate.getUTCFullYear()}-${String(endDate.getUTCMonth() + 1).padStart(2, "0")}-${String(endDate.getUTCDate()).padStart(2, "0")}`;
+    const label = rankingPeriod === "custom"
+      ? `${rankingStart || "시작일 미선택"} ~ ${rankingEnd || "종료일 미선택"}`
+      : rankingPeriod === "year" ? `${rankingYear}년` : rankingPeriod === "half" ? `${rankingYear}년 ${rankingPart}반기` : `${rankingYear}년 ${rankingPart}분기`;
+    return { start, end, label };
+  }, [rankingPeriod, rankingYear, rankingPart, rankingStart, rankingEnd]);
+
+  const rankingMeetings = useMemo(
+    () => rankingRange.start && rankingRange.end && rankingRange.start <= rankingRange.end
+      ? meetings.filter((meeting) => meeting.date >= rankingRange.start && meeting.date <= rankingRange.end)
+      : [],
+    [meetings, rankingRange]
+  );
+
   const topAttendance = useMemo(() => {
     const sorted = [...monthStats]
       .filter((item) => item.attendanceCount > 0)
@@ -1541,6 +1570,19 @@ export default function Home() {
         sorted.findIndex((candidate) => candidate.attendanceCount === item.attendanceCount) + 1,
     }));
   }, [monthStats]);
+
+  const periodTopAttendance = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const meeting of rankingMeetings) {
+      for (const memberId of new Set(meeting.attendeeIds)) counts.set(memberId, (counts.get(memberId) ?? 0) + 1);
+    }
+    const ranked = members
+      .filter((member) => counts.has(member.id))
+      .map((member) => ({ member, attendanceCount: counts.get(member.id) ?? 0 }))
+      .sort((a, b) => b.attendanceCount - a.attendanceCount || a.member.name.localeCompare(b.member.name, "ko"))
+      .slice(0, 5);
+    return ranked.map((item) => ({ ...item, displayRank: ranked.findIndex((candidate) => candidate.attendanceCount === item.attendanceCount) + 1 }));
+  }, [rankingMeetings, members]);
 
   const costMissingMeetings = useMemo(
     () => monthMeetings.filter((meeting) => meeting.cost == null),
@@ -1607,10 +1649,10 @@ export default function Home() {
     }));
   }, [monthMeetings, activeMembers]);
 
-  // 선택한 월에 벙주로 지정된 모임 수를 집계합니다.
+  // 선택한 기간에 벙주로 지정된 모임 수를 집계합니다.
   const topMeetingHosts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const meeting of monthMeetings) {
+    for (const meeting of rankingMeetings) {
       if (meeting.host_member) {
         counts.set(meeting.host_member, (counts.get(meeting.host_member) ?? 0) + 1);
       }
@@ -1624,7 +1666,28 @@ export default function Home() {
       ...item,
       displayRank: ranked.findIndex((candidate) => candidate.hostCount === item.hostCount) + 1,
     }));
-  }, [monthMeetings, members]);
+  }, [rankingMeetings, members]);
+
+  const rankingAwardMessage = useMemo(() => {
+    const lines = [`🏆 찐친 시상식 · ${rankingRange.label}`, "", "🎉 출석왕 TOP 5"];
+    if (periodTopAttendance.length) lines.push(...periodTopAttendance.map((item) => `${item.displayRank}위 ${item.member.name} · ${item.attendanceCount}회 참석`));
+    else lines.push("아직 참석 기록이 없어요.");
+    lines.push("", "👑 벙주왕 TOP 5");
+    if (topMeetingHosts.length) lines.push(...topMeetingHosts.map((item) => `${item.displayRank}위 ${item.member.name} · ${item.hostCount}회 개최`));
+    else lines.push("벙주 지정 기록이 없어요.");
+    lines.push("", "함께 모여 웃고 즐겨주신 모든 찐친에게 박수를 보냅니다! 🎊");
+    return lines.join("\n");
+  }, [rankingRange.label, periodTopAttendance, topMeetingHosts]);
+
+  const copyRankingAwardMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(rankingAwardMessage);
+      setRankingMessageNotice("시상식 메시지를 복사했어요.");
+    } catch {
+      setRankingMessageNotice("메시지 복사에 실패했어요. 브라우저 권한을 확인해주세요.");
+    }
+    window.setTimeout(() => setRankingMessageNotice(""), 2500);
+  };
 
   const monthBirthdays = useMemo(() => {
     const targetMonth = selectedMonth.slice(5, 7);
@@ -4138,6 +4201,36 @@ async function setAttendanceMembers(memberIds: string[]) {
             </div>
           </section>
 
+          <section className="panel rankingPeriodPanel">
+            <div className="panelHead compactHead">
+              <div><h2>📅 기간별 시상식 조회</h2><p>참석·벙주 횟수는 모임 기록에서 바로 집계합니다.</p></div>
+              <strong>{rankingRange.label}</strong>
+            </div>
+            <div className="rankingPeriodControls">
+              <label>기간
+                <select value={rankingPeriod} onChange={(event) => { setRankingPeriod(event.target.value as RankingPeriod); setRankingPart(1); }}>
+                  <option value="quarter">분기별</option><option value="half">반기별</option><option value="year">연도별</option><option value="custom">직접 기간 지정</option>
+                </select>
+              </label>
+              {rankingPeriod !== "custom" ? <label>연도
+                <input type="number" min="2000" max="2100" value={rankingYear} onChange={(event) => setRankingYear(event.target.value)} />
+              </label> : <>
+                <label>시작일<input type="date" value={rankingStart} onChange={(event) => setRankingStart(event.target.value)} /></label>
+                <label>종료일<input type="date" value={rankingEnd} onChange={(event) => setRankingEnd(event.target.value)} /></label>
+              </>}
+              {(rankingPeriod === "quarter" || rankingPeriod === "half") && <label>{rankingPeriod === "quarter" ? "분기" : "반기"}
+                <select value={rankingPart} onChange={(event) => setRankingPart(Number(event.target.value))}>
+                  {(rankingPeriod === "quarter" ? [1, 2, 3, 4] : [1, 2]).map((part) => <option key={part} value={part}>{part}{rankingPeriod === "quarter" ? "분기" : "반기"}</option>)}
+                </select>
+              </label>}
+            </div>
+            <div className="rankingAwardMessage">
+              <pre>{rankingAwardMessage}</pre>
+              <button className="primaryButton" type="button" onClick={() => void copyRankingAwardMessage()}>시상식 메시지 복사</button>
+              {rankingMessageNotice && <small role="status">{rankingMessageNotice}</small>}
+            </div>
+          </section>
+
           <section className="dashboardRankingGrid">
             <div className="panel dashboardRankingPanel popularMeetingPanel">
               <div className="panelHead compactHead">
@@ -4219,8 +4312,8 @@ async function setAttendanceMembers(memberIds: string[]) {
             <div className="panel dashboardRankingPanel attendanceTopPanel">
               <div className="panelHead compactHead">
                 <div>
-                  <h2>🏆 이달의 벙신 TOP 5</h2>
-                  <p>이번 달 모임에 가장 많이 참여한 회원</p>
+                  <h2>🏆 기간별 참석 TOP 5</h2>
+                  <p>{rankingRange.label} 모임에 가장 많이 참여한 회원</p>
                 </div>
                 <button
                   className="linkButton"
@@ -4231,7 +4324,7 @@ async function setAttendanceMembers(memberIds: string[]) {
               </div>
 
               <div className="dashboardAttendanceList">
-                {topAttendance.map((item) => (
+                {periodTopAttendance.map((item) => (
                   <button
                     className={`dashboardAttendanceCard rank${item.displayRank}`}
                     key={item.member.id}
@@ -4241,8 +4334,8 @@ async function setAttendanceMembers(memberIds: string[]) {
                     <div>
                       <strong>{item.member.name}</strong>
                       <small>
-                        {monthMeetings.length > 0
-                          ? `참석률 ${Math.round((item.attendanceCount / monthMeetings.length) * 100)}%`
+                        {rankingMeetings.length > 0
+                          ? `참석률 ${Math.round((item.attendanceCount / rankingMeetings.length) * 100)}%`
                           : "참석률 0%"}
                       </small>
                     </div>
@@ -4250,8 +4343,8 @@ async function setAttendanceMembers(memberIds: string[]) {
                   </button>
                 ))}
 
-                {topAttendance.length === 0 && (
-                  <div className="empty dashboardEmpty">이번 달 참석 기록이 없습니다.</div>
+                {periodTopAttendance.length === 0 && (
+                  <div className="empty dashboardEmpty">선택한 기간의 참석 기록이 없습니다.</div>
                 )}
               </div>
             </div>
@@ -4259,8 +4352,8 @@ async function setAttendanceMembers(memberIds: string[]) {
             <div className="panel dashboardRankingPanel hostTopPanel">
               <div className="panelHead compactHead">
                 <div>
-                  <h2>👑 이달의 벙주 TOP 5</h2>
-                  <p>이번 달 모임을 가장 많이 개최한 회원</p>
+                  <h2>👑 기간별 벙주 TOP 5</h2>
+                  <p>{rankingRange.label} 모임을 가장 많이 개최한 회원</p>
                 </div>
                 <span className="dashboardPanelBadge">{topMeetingHosts.length}명</span>
               </div>
@@ -4280,7 +4373,7 @@ async function setAttendanceMembers(memberIds: string[]) {
                   </button>
                 ))}
                 {topMeetingHosts.length === 0 && (
-                  <div className="empty dashboardEmpty">이번 달 벙주 지정 기록이 없습니다.</div>
+                  <div className="empty dashboardEmpty">선택한 기간의 벙주 지정 기록이 없습니다.</div>
                 )}
               </div>
             </div>
