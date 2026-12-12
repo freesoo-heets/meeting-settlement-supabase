@@ -7,7 +7,6 @@ import OmokGame, { type Opponent } from "./OmokGame";
 import AlkkagiGame from "./AlkkagiGame";
 import CatchMindGame from "./CatchMindGame";
 import SongQuizGame from "./SongQuizGame";
-import { topicLabel } from "../lib/songQuiz";
 import HoldemOnline, { sweepHoldem } from "./HoldemOnline";
 import RatingBoard from "./RatingBoard";
 import HoldemRankBoard from "./HoldemRankBoard";
@@ -475,19 +474,6 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
                 <span>늘 열린 방 · 누구나 출제(전주 · 하이라이트) · 1곡 티켓 1장 · 정답 최대 50점 · 하루 최대 300점</span>
               </div>
               <button className="smallButton" onClick={() => setActive({ kind: "song", id: "" })}>입장</button>
-            </div>
-            <div className="gameHubRooms">
-              <button className={`gameHubRoom ${songLobby?.status === "playing" ? "hot" : ""}`} onClick={() => setActive({ kind: "song", id: "" })}>
-                <span>
-                  <b>
-                    {songLobby?.status === "playing" || songLobby?.status === "escrow"
-                      ? `🎵 ${songLobby.opener_name ?? ""}님 문제 진행 중`
-                      : "출제 대기 중 · 아무나 낼 수 있어요"}
-                  </b>
-                  <em>{songLobby && songLobby.status !== "waiting" ? topicLabel(songLobby.topic) : "K-POP · 90년대 · 팝송 · 가수 이름"}</em>
-                </span>
-                <i>입장 →</i>
-              </button>
             </div>
           </article>
           <article className="gameHubCard holdem">
