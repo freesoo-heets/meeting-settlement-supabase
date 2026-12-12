@@ -204,15 +204,6 @@ export default function CatchMindGame({ onClose, onBack, initialRoomId, currentM
                   캐치마인드 방 만들기
                 </button>
                 <small>2~6명이 모이면 방장이 시작합니다. 점수는 걸지 않습니다.</small>
-                {isAdmin && (
-                  <button
-                    className="smallButton ghost omokTestButton"
-                    disabled={busy}
-                    onClick={() => run({ action: "create_test" }, (id) => id && setRoomId(id))}
-                  >
-                    🧪 테스트 방 (관리자 · 혼자 시작 · 출제자도 정답 입력 가능)
-                  </button>
-                )}
               </div>
             )}
             <div className="omokSection">

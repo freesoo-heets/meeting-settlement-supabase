@@ -626,15 +626,6 @@ export default function AlkkagiGame({
                   {target ? "대국신청 보내기" : "방 만들기"}
                 </button>
                 <small>상대 알을 모두 판 밖으로 떨어뜨리면 승리. 이기면 상대 판돈을 가져갑니다.</small>
-                {isAdmin && (
-                  <button
-                    className="smallButton ghost omokTestButton"
-                    disabled={busy}
-                    onClick={() => run({ action: "create_test" }, (id) => id && setViewId(id))}
-                  >
-                    🧪 테스트 대국 (관리자 · 혼자 양쪽 · 점수 없음)
-                  </button>
-                )}
               </div>
             )}
 

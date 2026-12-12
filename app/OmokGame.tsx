@@ -715,15 +715,6 @@ export default function OmokGame({ onClose, onBack, initialGameId, currentMember
                   {target ? "대국신청 보내기" : "방 만들기"}
                 </button>
                 <small>이기면 상대 판돈을 가져가고, 비기면 돌려받습니다. 티켓은 돌려받지 않습니다.</small>
-                {isAdmin && (
-                  <button
-                    className="smallButton ghost omokTestButton"
-                    disabled={busy}
-                    onClick={() => run({ action: "create_test" }, (id) => id && setViewId(id))}
-                  >
-                    🧪 테스트 대국 (관리자 · 혼자 양쪽 · 점수 없음)
-                  </button>
-                )}
               </div>
             )}
 
