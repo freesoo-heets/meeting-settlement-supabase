@@ -442,6 +442,16 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
               </div>
               <button className="smallButton" onClick={() => setActive({ kind: "song", id: "" })}>입장</button>
             </div>
+            {(songLobby?.status === "playing" || songLobby?.status === "escrow") && (
+              <div className="gameHubRooms">
+                <button className="gameHubRoom hot" onClick={() => setActive({ kind: "song", id: "" })}>
+                  <span>
+                    <b>🎵 {songLobby.opener_name ?? ""}님 문제 진행 중</b>
+                  </span>
+                  <i>참여 →</i>
+                </button>
+              </div>
+            )}
           </article>
           <article className="gameHubCard holdem">
             <div className="gameHubHead">
