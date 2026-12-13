@@ -694,7 +694,14 @@ export default function Home() {
   }, [applySignedInUser, loadAll]);
 
   const isAdmin = currentRole === "owner" || currentRole === "admin";
-  const canManageMeeting = (meeting: MeetingRow) => isAdmin || Boolean(currentUserId && meeting.created_by === currentUserId);
+  // 12-13: 카톡 일정 동기화로 만든 벙은 created_by 가 벙주 본인이 아니라서, 벙주·입금받는 사람도 총비용 입력 버튼이 막혀 있었다
+  const canManageMeeting = (meeting: MeetingRow) => {
+    if (isAdmin) return true;
+    if (!currentUserId) return false;
+    if (meeting.created_by === currentUserId) return true;
+    const myMemberId = profiles.find((profile) => profile.id === currentUserId)?.member_id ?? null;
+    return Boolean(myMemberId && (meeting.host_member === myMemberId || meeting.pay_to === myMemberId));
+  };
   const lastChats = useLastChats(Boolean(currentRole)); // 이름 → 마지막 채팅 시각 (카톡 봇)
   const isOwner = currentRole === "owner";
 
