@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { getServerAdmin } from "../../../lib/server-admin";
@@ -13,7 +13,7 @@ import { fail, requireMemberId } from "../../../lib/gameServer";
 export const dynamic = "force-dynamic";
 
 const DIM = 300;
-const START_DAY = Date.UTC(2026, 11, 16); // 1번 문제: 2026-12-16 (KST)
+const START_DAY = Date.UTC(2026, 11, 15); // 1번 문제: 2026-12-15 (KST)
 const SHOW_RANK = 1000;
 
 type Data = { words: string[]; index: Map<string, number>; vec: Int8Array; answers: string[] };
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
 
   const d = load();
   const no = todayNo();
-  if (no < 0) return fail("카맨틀은 12월 16일부터 시작해요.");
+  if (no < 0) return fail("카맨틀은 아직 시작 전이에요.");
   const answer = d.answers[no % d.answers.length];
   const target = d.index.get(answer)!;
   const action = String(body.action ?? "");
@@ -108,3 +108,4 @@ export async function POST(request: Request) {
 
   return fail("알 수 없는 요청입니다.");
 }
+
