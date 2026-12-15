@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -121,64 +121,106 @@ export default function KamantleGame({ onClose, onBack }: Props) {
     else setError(res.error ?? "실패했어요.");
   };
 
-  const row = (g: Guess, key: string, mark?: boolean) => (
-    <div key={key} className={`kamRow ${g.correct ? "win" : ""} ${mark ? "last" : ""}`}>
+
+
+  const top = Math.max(0, ...guesses.map((g) => g.sim));
+  const tries = guesses.filter((g) => !g.hint).length;
+  const barColor = (g: Guess) => (g.correct ? "#22c55e" : g.rank ? (g.rank <= 10 ? "#ef4444" : g.rank <= 100 ? "#f59e0b" : "#3b82f6") : "#94a3b8");
+
+  const row = (g: Guess, n: number | null, key: string, mark?: boolean) => (
+    <div key={key} className={`nmRow ${g.correct ? "win" : ""} ${mark ? "last" : ""}`}>
+      <i>{n ?? ""}</i>
       <b>{g.hint ? "💡 " : ""}{g.word}</b>
-      <span>{g.sim.toFixed(2)}</span>
+      <span>{g.correct ? "100.00" : g.sim.toFixed(2)}</span>
       <em>{g.correct ? "정답!" : g.rank ? `${g.rank}위` : "1000위 밖"}</em>
+      <u style={{ width: `${Math.max(2, Math.min(100, g.correct ? 100 : g.sim))}%`, background: barColor(g) }} />
     </div>
   );
 
   return (
-    <div className="meetingModalBackdrop gameBackdrop" role="presentation">
-      <section className="meetingModal catchModal gameModal" role="dialog" aria-modal="true">
-        <div className="meetingModalHeader">
-          <div>
-            <span>매일 새 단어 · 점수 없음</span>
-            <h2>🔤 카맨틀 {no ? `#${no}` : ""}</h2>
-          </div>
-          {onBack ? <button className="smallButton ghost" onClick={onBack}>← 게임</button> : <span />}
-          <button className="modalCloseButton" onClick={onClose}>×</button>
+    <div className="meetingModalBackdrop gameBackdrop nm" role="presentation">
+      <section className="meetingModal catchModal gameModal nmBox" role="dialog" aria-modal="true">
+        <div className="nmTop">
+          {onBack ? <button className="nmGhost" onClick={onBack}>← 게임</button> : <span />}
+          <button className="nmGhost" onClick={onClose} aria-label="닫기">✕</button>
         </div>
-        <div style={{ padding: "12px 14px", display: "grid", gap: 10 }}>
-          <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-            오늘의 단어를 맞혀 보세요. 단어를 입력하면 정답과 얼마나 비슷한지(%)와 순위(1000위 안)를 알려 줘요. 명사만 입력할 수 있어요.
-          </p>
-          {error && <p style={{ color: "#c0392b", margin: 0 }}>{error}</p>}
-          {answer !== null && <p style={{ margin: 0 }}>😢 오늘의 정답은 <b>{answer}</b> 였어요. 내일 다시 도전!</p>}
-          {solved && <p style={{ margin: 0 }}>🎉 정답! {guesses.filter((g) => !g.hint).length}번 만에 맞혔어요.</p>}
-          {!done && (
-            <div style={{ display: "flex", gap: 6 }}>
+        <div className="nmHead">
+          <h2>카맨틀</h2>
+          <p>단어 추측 게임</p>
+        </div>
+        <div className="nmIntro">
+          <b>오늘의 정답 단어를 맞혀보세요!</b>
+          <span>단어를 입력하면 정답과 얼마나 비슷한지 알려드려요. 유사도를 참고해 매일 바뀌는 정답을 찾아보세요! 정답은 매일 밤 12시에 바뀌어요.</span>
+        </div>
+        <div className="nmStats">
+          <div><span>최고 유사도</span><b>{guesses.length ? top.toFixed(2) : "-"}</b></div>
+          <div><span>시도 횟수</span><b>{tries}</b></div>
+          <div><span>번째 단어</span><b>{no ?? "-"}</b></div>
+        </div>
+        {error && <p className="nmError">{error}</p>}
+        {answer !== null && <p className="nmNote">오늘의 정답은 <b>{answer}</b> 였어요. 내일 다시 도전!</p>}
+        {solved && <p className="nmNote">🎉 정답! {tries}번 만에 맞혔어요.</p>}
+        {!done && (
+          <>
+            <div className="nmInput">
               <input
                 value={text}
                 onChange={(event) => setText(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.nativeEvent.isComposing) void submit();
                 }}
-                placeholder="단어 입력"
-                style={{ flex: 1, minWidth: 0 }}
+                placeholder="단어 입력 후 엔터"
                 disabled={busy || no === null}
               />
-              <button className="smallButton" onClick={() => void submit()} disabled={busy || no === null}>추측</button>
+              <button onClick={() => void submit()} disabled={busy || no === null}>입력</button>
             </div>
-          )}
-          {!done && (
-            <div style={{ display: "flex", gap: 6 }}>
-              <button className="smallButton ghost" onClick={() => void hint()} disabled={busy || no === null}>💡 힌트</button>
-              <button className="smallButton ghost" onClick={() => void giveUp()} disabled={busy || no === null}>🏳️ 포기</button>
+            <div className="nmBtns">
+              <button onClick={() => void hint()} disabled={busy || no === null}>💡 힌트</button>
+              <button onClick={() => void giveUp()} disabled={busy || no === null}>🏳️ 포기하기</button>
             </div>
-          )}
-          <div className="kamList" style={{ display: "grid", gap: 4, maxHeight: "48vh", overflowY: "auto" }}>
-            {last && row(last, "last", true)}
-            {sorted.length > 0 && <hr style={{ width: "100%", opacity: 0.2 }} />}
-            {sorted.map((g) => row(g, g.word))}
-          </div>
+          </>
+        )}
+        <div className="nmTable">
+          <div className="nmTh"><i>#</i><b>단어</b><span>유사도</span><em>순위</em></div>
+          {guesses.length === 0 && <p className="nmEmpty">아무 단어나 입력해보세요 ✍️</p>}
+          {last && row(last, guesses.length, "last", true)}
+          {sorted.length > 0 && <hr />}
+          {sorted.map((g) => row(g, guesses.indexOf(g) + 1, g.word))}
         </div>
         <style>{`
-          .kamRow { display: grid; grid-template-columns: 1fr 64px 80px; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(127,127,127,.1); align-items: center; }
-          .kamRow span, .kamRow em { text-align: right; font-style: normal; }
-          .kamRow.win { background: rgba(46,204,113,.25); }
-          .kamRow.last { outline: 2px solid rgba(52,152,219,.6); }
+          .nmBox { --bg:#fff; --fg:#09090b; --mut:#71717a; --card:#f4f4f5; --bd:#e4e4e7; --br:#2563eb; background:var(--bg); color:var(--fg); max-width:520px; width:100%; padding:14px 16px 22px; border-radius:12px; overflow-y:auto; max-height:100%; font-family:inherit; }
+          @media (prefers-color-scheme: dark) { .nmBox { --bg:#121214; --fg:#d9d9de; --mut:#a1a1aa; --card:#27272a; --bd:#27272a; --br:#3b82f6; } }
+          .nmTop { display:flex; justify-content:space-between; }
+          .nmGhost { background:none; border:0; color:var(--mut); font-size:14px; cursor:pointer; padding:4px; }
+          .nmHead { text-align:center; margin:2px 0 10px; }
+          .nmHead h2 { margin:0; font-size:28px; font-weight:800; letter-spacing:-.5px; color:var(--br); }
+          .nmHead p { margin:2px 0 0; color:var(--mut); font-size:13px; }
+          .nmIntro { background:var(--card); border-radius:8px; padding:10px 12px; display:grid; gap:4px; font-size:13px; margin-bottom:10px; }
+          .nmIntro span { color:var(--mut); }
+          .nmStats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px; }
+          .nmStats div { border:1px solid var(--bd); border-radius:8px; padding:8px; text-align:center; display:grid; gap:2px; }
+          .nmStats span { font-size:11px; color:var(--mut); }
+          .nmStats b { font-size:18px; }
+          .nmInput { display:flex; gap:6px; }
+          .nmInput input { flex:1; min-width:0; height:42px; border:1px solid var(--bd); border-radius:8px; padding:0 12px; font-size:16px; background:var(--bg); color:var(--fg); }
+          .nmInput input:focus { outline:2px solid var(--br); border-color:transparent; }
+          .nmInput button { height:42px; padding:0 16px; border:0; border-radius:8px; background:var(--br); color:#fff; font-weight:700; cursor:pointer; }
+          .nmBtns { display:flex; gap:6px; margin:8px 0 12px; }
+          .nmBtns button { flex:1; height:36px; border:1px solid var(--bd); background:var(--bg); color:var(--fg); border-radius:8px; cursor:pointer; font-size:13px; }
+          .nmError { color:#ef4444; margin:6px 0; font-size:13px; }
+          .nmNote { margin:6px 0 10px; padding:10px; border-radius:8px; background:var(--card); font-size:14px; }
+          .nmTable { display:grid; gap:4px; }
+          .nmTh, .nmRow { display:grid; grid-template-columns:32px 1fr 64px 76px; gap:6px; align-items:center; padding:7px 8px; font-size:14px; }
+          .nmTh { color:var(--mut); font-size:12px; border-bottom:1px solid var(--bd); }
+          .nmTh span, .nmTh em, .nmRow span, .nmRow em { text-align:right; font-style:normal; }
+          .nmRow { position:relative; border-radius:6px; overflow:hidden; background:var(--card); }
+          .nmRow > * { position:relative; z-index:1; }
+          .nmRow i { font-style:normal; color:var(--mut); font-size:12px; }
+          .nmRow u { position:absolute !important; z-index:0 !important; left:0; bottom:0; height:3px; border-radius:2px; }
+          .nmRow.last { outline:2px solid var(--br); }
+          .nmRow.win { background:rgba(34,197,94,.22); }
+          .nmEmpty { text-align:center; color:var(--mut); padding:18px 0; margin:0; }
+          .nmTable hr { border:0; border-top:1px solid var(--bd); width:100%; margin:4px 0; }
         `}</style>
       </section>
     </div>
