@@ -25,7 +25,7 @@ const COLUMNS = "id,status,reject_reason,guesses,tries,hints,hints_paid,reward,d
 type Guess = { word: string; sim: number; rank: number | null; hint?: boolean; correct?: boolean };
 type Play = { id: string; status: string; reject_reason: string | null; guesses: Guess[]; tries: number; hints: number; hints_paid: number; reward: number; day_no: number; round: number; answer_word: string | null };
 
-type Data = { words: string[]; index: Map<string, number>; vec: Int8Array; answers: string[]; extras: string[] };
+type Data = { words: string[]; index: Map<string, number>; vec: Int8Array; answers: string[]; extras: string[]; more: Map<string, number>; moreVec: Int8Array };
 let cache: Data | null = null;
 
 function load(): Data {
@@ -38,7 +38,13 @@ function load(): Data {
   const vec = new Int8Array(buf.buffer, buf.byteOffset, buf.byteLength);
   const index = new Map<string, number>();
   words.forEach((w, i) => index.set(w, i));
-  cache = { words, index, vec, answers, extras };
+  // 추측만 할 수 있는 넓은 단어 (순위 · 힌트는 기본 단어 기준이라 그대로다)
+  const moreWords = JSON.parse(fs.readFileSync(path.join(dir, "ext.json"), "utf-8")) as string[];
+  const moreBuf = fs.readFileSync(path.join(dir, "ext.bin"));
+  const moreVec = new Int8Array(moreBuf.buffer, moreBuf.byteOffset, moreBuf.byteLength);
+  const more = new Map<string, number>();
+  moreWords.forEach((w, i) => more.set(w, i));
+  cache = { words, index, vec, answers, extras, more, moreVec };
   return cache;
 }
 
@@ -67,6 +73,21 @@ function sims(d: Data, target: number) {
     out[i] = dot / ((Math.sqrt(nn) || 1) * tn);
   }
   return out;
+}
+
+// 넓은 단어 하나와 정답의 가까움
+function simMore(d: Data, i: number, target: number) {
+  let dot = 0;
+  let a2 = 0;
+  let b2 = 0;
+  for (let k = 0; k < DIM; k++) {
+    const a = d.moreVec[i * DIM + k];
+    const b = d.vec[target * DIM + k];
+    dot += a * b;
+    a2 += a * a;
+    b2 += b * b;
+  }
+  return dot / ((Math.sqrt(a2) || 1) * (Math.sqrt(b2) || 1));
 }
 
 export async function POST(request: Request) {
@@ -216,13 +237,14 @@ export async function POST(request: Request) {
     const word = String(body.word ?? "").trim();
     if (!/^[가-힣]{1,8}$/.test(word)) return fail("한글 단어 하나만 입력해 주세요.");
     const gi = d.index.get(word);
-    if (gi === undefined) return fail("사전에 없는 단어예요. (명사만 가능)");
+    const mi = gi === undefined ? d.more.get(word) : undefined;
+    if (gi === undefined && mi === undefined) return fail("사전에 없는 단어예요. (명사만 가능)");
     if (play.guesses.some((g) => g.word === word)) return fail("이미 입력한 단어예요.");
     let guess: Guess;
     if (gi === target) {
       guess = { word, sim: 100, rank: 1, correct: true };
     } else {
-      const sim = s[gi];
+      const sim = gi !== undefined ? s[gi] : simMore(d, mi!, target);
       let better = 0;
       for (let i = 0; i < s.length; i++) if (s[i] > sim && i !== target) better++;
       const rank = better + 2;
