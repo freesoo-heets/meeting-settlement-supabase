@@ -1,128 +1,112 @@
 ﻿"use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-// 🔤 카맨틀 — 매일 바뀌는 정답 단어를 의미가 가까운 순서로 추리하는 게임 (점수·티켓 없음)
+// 🔤 카맨틀 — 매일 바뀌는 정답 단어를 의미가 가까운 순서로 추리 (참가 티켓 1장 · 정답 100점 · 힌트 10개)
 
 type Guess = { word: string; sim: number; rank: number | null; correct?: boolean; hint?: boolean };
-type Saved = { no: number; guesses: Guess[]; answer?: string };
+type Play = { status: string; guesses: Guess[]; hints: number; tries: number; reward: number; answer?: string };
+type Res = { ok: boolean; error?: string; no?: number; maxHints?: number; reward?: number; play?: Play | null; rejected?: string | null };
 
 type Props = { onClose: () => void; onBack?: () => void };
 
-async function call(body: Record<string, unknown>) {
+async function call(body: Record<string, unknown>): Promise<Res> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) return { ok: false, error: "로그인이 필요합니다." } as const;
+  if (!token) return { ok: false, error: "로그인이 필요합니다." };
   const response = await fetch("/api/kamantle", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
-  return (await response.json().catch(() => ({ ok: false, error: "응답 오류" }))) as {
-    ok: boolean;
-    error?: string;
-    no?: number;
-    word?: string;
-    sim?: number;
-    rank?: number | null;
-    correct?: boolean;
-    answer?: string;
-  };
+  return (await response.json().catch(() => ({ ok: false, error: "응답 오류" }))) as Res;
 }
-
-const KEY = "kamantle-save";
 
 export default function KamantleGame({ onClose, onBack }: Props) {
   const [no, setNo] = useState<number | null>(null);
-  const [guesses, setGuesses] = useState<Guess[]>([]);
-  const [answer, setAnswer] = useState<string | null>(null);
+  const [maxHints, setMaxHints] = useState(10);
+  const [reward, setReward] = useState(100);
+  const [play, setPlay] = useState<Play | null>(null);
+  const [rejected, setRejected] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const apply = useCallback((res: Res) => {
+    if (res.no) setNo(res.no);
+    if (res.maxHints) setMaxHints(res.maxHints);
+    if (res.reward) setReward(res.reward);
+    setPlay(res.play ?? null);
+    setRejected(res.rejected ?? null);
+  }, []);
+
   useEffect(() => {
     let alive = true;
-    call({ action: "info" }).then((res) => {
+    call({ action: "state" }).then((res) => {
       if (!alive) return;
-      if (!res.ok || !res.no) {
-        setError(res.error ?? "불러오지 못했어요.");
-        return;
-      }
-      setNo(res.no);
-      try {
-        const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as Saved | null;
-        if (saved && saved.no === res.no) {
-          setGuesses(saved.guesses);
-          setAnswer(saved.answer ?? null);
-        }
-      } catch {
-        /* 저장값이 깨졌으면 새로 시작 */
-      }
+      if (!res.ok) setError(res.error ?? "불러오지 못했어요.");
+      else apply(res);
+      setLoaded(true);
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [apply]);
 
+  // 봇이 티켓을 차감하고 시작해 줄 때까지 기다린다
+  const waiting = play?.status === "escrow";
   useEffect(() => {
-    if (no === null) return;
-    localStorage.setItem(KEY, JSON.stringify({ no, guesses, answer: answer ?? undefined } satisfies Saved));
-  }, [no, guesses, answer]);
+    if (!waiting) return;
+    const timer = window.setInterval(() => {
+      call({ action: "state" }).then((res) => {
+        if (res.ok) apply(res);
+      });
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [waiting, apply]);
 
-  const solved = guesses.some((g) => g.correct);
-  const done = solved || answer !== null;
-  const sorted = useMemo(() => [...guesses].sort((a, b) => b.sim - a.sim), [guesses]);
-  const last = guesses[guesses.length - 1];
-  const bestRank = useMemo(() => {
-    const ranks = guesses.map((g) => g.rank).filter((r): r is number => r !== null);
-    return ranks.length ? Math.min(...ranks) : null;
-  }, [guesses]);
-
-  const submit = async () => {
-    const word = text.trim();
-    if (!word || busy || done) return;
-    if (guesses.some((g) => g.word === word)) {
-      setError("이미 입력한 단어예요.");
-      return;
-    }
+  const run = async (body: Record<string, unknown>) => {
     setBusy(true);
     setError("");
-    const res = await call({ action: "guess", word });
+    const res = await call(body);
     setBusy(false);
     if (!res.ok) {
       setError(res.error ?? "실패했어요.");
-      return;
+      return false;
     }
-    setGuesses((list) => [...list, { word: res.word ?? word, sim: res.sim ?? 0, rank: res.rank ?? null, correct: res.correct }]);
-    setText("");
+    apply(res);
+    return true;
   };
 
+  const guesses = play?.guesses ?? [];
+  const playing = play?.status === "playing";
+  const solved = play?.status === "won";
+  const lost = play?.status === "lost";
+  const answer = play?.answer ?? null;
+  const done = solved || lost;
+  const hintsLeft = maxHints - (play?.hints ?? 0);
+  const sorted = useMemo(() => [...guesses].sort((a, b) => b.sim - a.sim), [guesses]);
+  const last = guesses[guesses.length - 1];
+
+  const start = async () => {
+    if (busy || !window.confirm("티켓 1장을 쓰고 오늘의 카맨틀에 참가할까요?\n(티켓이 없으면 50점으로 자동 구매돼요)")) return;
+    await run({ action: "start" });
+  };
+  const submit = async () => {
+    const word = text.trim();
+    if (!word || busy || !playing) return;
+    if (await run({ action: "guess", word })) setText("");
+  };
   const hint = async () => {
-    if (busy || done) return;
-    setBusy(true);
-    setError("");
-    const res = await call({ action: "hint", bestRank });
-    setBusy(false);
-    if (!res.ok || !res.word) {
-      setError(res.error ?? "힌트를 못 가져왔어요.");
-      return;
-    }
-    if (guesses.some((g) => g.word === res.word)) return;
-    setGuesses((list) => [...list, { word: res.word!, sim: res.sim ?? 0, rank: res.rank ?? null, hint: true }]);
+    if (busy || !playing || hintsLeft <= 0) return;
+    await run({ action: "hint" });
   };
-
   const giveUp = async () => {
-    if (busy || done || !window.confirm("정답을 보고 오늘은 끝낼까요?")) return;
-    setBusy(true);
-    const res = await call({ action: "giveup" });
-    setBusy(false);
-    if (res.ok && res.answer) setAnswer(res.answer);
-    else setError(res.error ?? "실패했어요.");
+    if (busy || !playing || !window.confirm("정답을 보고 오늘은 끝낼까요? (티켓은 돌려받지 못해요)")) return;
+    await run({ action: "giveup" });
   };
-
-
-
   const tries = guesses.filter((g) => !g.hint).length;
   const best = useMemo(() => {
     let b: Guess | null = null;
@@ -151,8 +135,16 @@ export default function KamantleGame({ onClose, onBack }: Props) {
         </div>
         <div className="kmDate">{today}{no ? ` · ${no}번째 단어` : ""}</div>
         <h2 className="kmTitle">{done ? (solved ? "정답입니다! 🎉" : "오늘의 정답") : "오늘의 정답은?"}</h2>
-        {answer !== null && <p className="kmAnswer">정답은 <b>{answer}</b> 였어요. 내일 다시 도전!</p>}
-        {solved && <p className="kmAnswer">{tries}번 만에 맞혔어요.</p>}
+        {lost && answer && <p className="kmAnswer">정답은 <b>{answer}</b> 였어요. 내일 다시 도전!</p>}
+        {solved && <p className="kmAnswer">{tries}번 만에 맞혔어요! 🎉 +{play?.reward ?? reward}점</p>}
+        {loaded && !play && (
+          <div className="kmStart">
+            <p>하루 한 판 · 참가 🎫 티켓 1장 · 정답이면 💎 {reward}점 · 힌트 {maxHints}개까지</p>
+            {rejected && <p className="kmError">{rejected}</p>}
+            <button onClick={() => void start()} disabled={busy}>참가하기</button>
+          </div>
+        )}
+        {waiting && <p className="kmWait">🎫 티켓을 확인하고 있어요… 잠시만요</p>}
         <div className="kmInput">
           <span title="매일 밤 12시에 새 단어로 바뀌어요. 단어를 입력하면 정답과의 유사도·순위(1000위까지)를 알려줘요. 명사만 가능해요.">ⓘ</span>
           <input
@@ -162,11 +154,11 @@ export default function KamantleGame({ onClose, onBack }: Props) {
               if (event.key === "Enter" && !event.nativeEvent.isComposing) void submit();
             }}
             placeholder={`${tries + 1}번째 단어`}
-            disabled={busy || done || no === null}
+            disabled={busy || !playing}
             enterKeyHint="send"
           />
-          <button onClick={() => void hint()} disabled={busy || done || no === null}>💡 힌트</button>
-          <button onClick={() => void giveUp()} disabled={busy || done || no === null}>🏳️ 포기</button>
+          <button onClick={() => void hint()} disabled={busy || !playing || hintsLeft <= 0}>💡 힌트 {hintsLeft}</button>
+          <button onClick={() => void giveUp()} disabled={busy || !playing}>🏳️ 포기</button>
         </div>
         {error && <p className="kmError">{error}</p>}
         {last && (
@@ -203,6 +195,8 @@ export default function KamantleGame({ onClose, onBack }: Props) {
           .kmInput input { flex:1; min-width:0; height:38px; border:0; border-right:1px solid var(--bd); background:transparent; color:var(--fg); font-size:16px; outline:none; padding:0 4px; }
           .kmInput button { background:none; border:0; color:var(--fg); font-size:14px; cursor:pointer; padding:4px 2px; white-space:nowrap; }
           .kmInput button:disabled { opacity:.4; }
+          .kmStart { text-align:center; margin:4px 0 14px; display:grid; gap:8px; } .kmStart button { height:44px; border:0; border-radius:8px; background:var(--blue); color:#fff; font-weight:700; font-size:16px; cursor:pointer; } .kmStart button:disabled { opacity:.5; }
+          .kmWait { text-align:center; color:var(--mut); }
           .kmError { color:#dc2626; font-size:13px; text-align:center; margin:8px 0 0; }
           .kmLast { text-align:center; margin:20px 0 8px; font-size:15px; } .kmLast b { color:var(--blue); } .kmLast small { color:var(--mut); }
           .kmBarWrap { display:flex; align-items:center; gap:6px; margin:6px 2px 34px; }
@@ -223,3 +217,5 @@ export default function KamantleGame({ onClose, onBack }: Props) {
     </div>
   );
 }
+
+

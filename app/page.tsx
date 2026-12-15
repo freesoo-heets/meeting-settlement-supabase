@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -246,7 +246,7 @@ export default function Home() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     let invite: { kind: GameKind; id: string } | null = null;
-    for (const kind of ["omok", "alkkagi", "catch", "holdem", "word", "song"] as GameKind[]) {
+    for (const kind of ["omok", "alkkagi", "catch", "holdem", "word", "song", "kamantle"] as GameKind[]) {
       const id = params.get(kind);
       if (id) invite = { kind, id };
     }
@@ -7192,3 +7192,4 @@ async function setAttendanceMembers(memberIds: string[]) {
 </main>
   );
 }
+
