@@ -7,6 +7,7 @@ import OmokGame, { type Opponent } from "./OmokGame";
 import AlkkagiGame from "./AlkkagiGame";
 import CatchMindGame from "./CatchMindGame";
 import SongQuizGame from "./SongQuizGame";
+import KamantleGame from "./KamantleGame";
 import HoldemOnline, { sweepHoldem } from "./HoldemOnline";
 import RatingBoard from "./RatingBoard";
 import HoldemRankBoard from "./HoldemRankBoard";
@@ -16,8 +17,8 @@ import { holdemTableLabel, holdemTableNumbers } from "../lib/holdemNo";
 
 const WORD_IDLE_MS = 60 * 1000; // 목록: 이만큼 입력이 없으면 💤
 
-export type GameKind = "omok" | "alkkagi" | "catch" | "holdem" | "word" | "song";
-type RoomKind = Exclude<GameKind, "holdem" | "word" | "song">;
+export type GameKind = "omok" | "alkkagi" | "catch" | "holdem" | "word" | "song" | "kamantle";
+type RoomKind = Exclude<GameKind, "holdem" | "word" | "song" | "kamantle">;
 
 type StakeRow = {
   id: string;
@@ -261,6 +262,9 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
       />
     );
   }
+  if (active?.kind === "kamantle") {
+    return <KamantleGame onClose={onClose} onBack={back} />;
+  }
   if (active?.kind === "song") {
     return (
       <SongQuizGame
@@ -432,6 +436,16 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
                 })}
               </div>
             )}
+          </article>
+          <article className="gameHubCard word">
+            <div className="gameHubHead">
+              <span className="gameHubIcon" aria-hidden="true">🔤</span>
+              <div>
+                <strong>카맨틀</strong>
+                <span>매일 새 단어 · 의미가 가까운 순서로 추리 · 점수 없음</span>
+              </div>
+              <button className="smallButton" onClick={() => setActive({ kind: "kamantle", id: "" })}>시작하기</button>
+            </div>
           </article>
           <article className="gameHubCard song">
             <div className="gameHubHead">
