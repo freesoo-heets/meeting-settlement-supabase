@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 // 🔤 카맨틀 — 매일 바뀌는 정답 단어를 의미가 가까운 순서로 추리 (참가 티켓 1장 · 정답 100점 · 힌트 10개)
@@ -8,8 +8,7 @@ import { supabase } from "../lib/supabase";
 type Guess = { word: string; sim: number; rank: number | null; correct?: boolean; hint?: boolean };
 type Play = { status: string; guesses: Guess[]; hints: number; tries: number; reward: number; answer?: string };
 type Player = { name: string; status: string; tries: number; hints: number; at: string | null; me: boolean };
-type Chat = { id: number; name: string; text: string; me: boolean };
-type Res = { players?: Player[]; chat?: Chat[]; hintCost?: number; ok: boolean; error?: string; no?: number; maxHints?: number; reward?: number; play?: Play | null; rejected?: string | null };
+type Res = { players?: Player[]; hintCost?: number; ok: boolean; error?: string; no?: number; maxHints?: number; reward?: number; play?: Play | null; rejected?: string | null };
 
 type Props = { onClose: () => void; onBack?: () => void };
 
@@ -37,41 +36,20 @@ export default function KamantleGame({ onClose, onBack }: Props) {
   const [error, setError] = useState("");
   const [hintCost, setHintCost] = useState(5);
   const [players, setPlayers] = useState<Player[]>([]);
-  const [chat, setChat] = useState<Chat[]>([]);
-  const [say, setSay] = useState("");
 
-  // 👥 도전자 · 정답자 · 채팅은 3초마다 새로 읽는다
+  // 👥 도전자 · 정답자는 5초마다 새로 읽는다
   const refreshBoard = useCallback(async () => {
     const res = await call({ action: "board" });
     if (!res.ok) return;
     setPlayers(res.players ?? []);
-    setChat(res.chat ?? []);
   }, []);
   useEffect(() => {
     void refreshBoard();
     const timer = window.setInterval(() => {
       if (!document.hidden) void refreshBoard();
-    }, 3000);
+    }, 5000);
     return () => window.clearInterval(timer);
   }, [refreshBoard]);
-  const chatBox = useRef<HTMLDivElement>(null);
-  const lastChatId = chat.length ? chat[chat.length - 1].id : 0;
-  useEffect(() => {
-    if (chatBox.current) chatBox.current.scrollTop = chatBox.current.scrollHeight;
-  }, [lastChatId]);
-  const sendChat = async () => {
-    const value = say.trim();
-    if (!value) return;
-    setSay("");
-    const res = await call({ action: "chat", text: value });
-    if (!res.ok) {
-      setError(res.error ?? "채팅을 보내지 못했어요.");
-      setSay(value);
-      return;
-    }
-    await refreshBoard();
-  };
-
   const apply = useCallback((res: Res) => {
     if (res.no) setNo(res.no);
     if (res.maxHints) setMaxHints(res.maxHints);
@@ -233,36 +211,10 @@ export default function KamantleGame({ onClose, onBack }: Props) {
             </p>
           )}
         </div>
-        <div className="kmChat">
-          <b>💬 채팅</b>
-          <div className="kmChatList" ref={chatBox}>
-            {chat.length === 0 && <span>아직 대화가 없어요.</span>}
-            {chat.map((c) => (
-              <div key={c.id} className={c.me ? "me" : ""}><strong>{c.name}</strong> {c.text}</div>
-            ))}
-          </div>
-          <div className="kmChatInput">
-            <input
-              value={say}
-              maxLength={80}
-              placeholder="채팅 입력 (정답은 가려져요)"
-              onChange={(event) => setSay(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.nativeEvent.isComposing) void sendChat();
-              }}
-              enterKeyHint="send"
-            />
-            <button onClick={() => void sendChat()}>보내기</button>
-          </div>
-        </div>
         <style>{`
-          .kmPeople, .kmChat { margin-top:18px; border-top:1px solid var(--bd); padding-top:12px; display:grid; gap:6px; font-size:14px; }
+          .kmPeople { margin-top:18px; border-top:1px solid var(--bd); padding-top:12px; display:grid; gap:6px; font-size:14px; }
           .kmPeople div { display:flex; justify-content:space-between; } .kmPeople div.me { color:var(--blue); font-weight:700; }
           .kmPeople em { font-style:normal; color:var(--mut); font-size:13px; } .kmPeople p { margin:0; color:var(--mut); font-size:13px; }
-          .kmChatList { max-height:180px; overflow-y:auto; display:grid; gap:4px; align-content:start; }
-          .kmChatList span { color:var(--mut); font-size:13px; } .kmChatList strong { color:var(--mut); margin-right:4px; } .kmChatList .me strong { color:var(--blue); }
-          .kmChatInput { display:flex; gap:6px; } .kmChatInput input { flex:1; min-width:0; height:38px; border:1px solid var(--bd); border-radius:8px; background:transparent; color:var(--fg); font-size:16px; padding:0 10px; }
-          .kmChatInput button { border:0; border-radius:8px; background:var(--blue); color:#fff; font-weight:700; padding:0 14px; cursor:pointer; }
           .kmBox { --bg:#fff; --fg:#111827; --mut:#6b7280; --bd:#e5e7eb; --blue:#2563eb; background:var(--bg); color:var(--fg); max-width:480px; width:100%; padding:12px 14px 24px; border-radius:12px; overflow-y:auto; max-height:100%; }
           @media (prefers-color-scheme: dark) { .kmBox { --bg:#15161a; --fg:#e5e7eb; --mut:#9ca3af; --bd:#2a2c33; --blue:#60a5fa; } }
           .kmTop { display:flex; justify-content:space-between; } .kmTop button { background:none; border:0; color:var(--mut); font-size:14px; cursor:pointer; padding:4px; }

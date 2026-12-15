@@ -17,6 +17,7 @@ const START_DAY = Date.UTC(2026, 11, 15); // 1번 문제: 2026-12-15 (KST)
 const SHOW_RANK = 1000;
 const MAX_HINTS = 10;
 const REWARD = 100;
+const MIN_HINT_RANK = 11; // 힌트는 10위보다 먼 단어만 준다
 const HINT_COST = 5; // 힌트 1번당 점수 (봇이 차감)
 const TICKET_PRICE = 50; // 티켓이 없으면 자동 구매되는 값 (봇과 같게)
 const COLUMNS = "id,status,reject_reason,guesses,tries,hints,hints_paid,reward,day_no,updated_at";
@@ -104,32 +105,14 @@ export async function POST(request: Request) {
       ...extra,
     });
 
-  // 👥 오늘의 도전자 · 정답자 · 채팅 (단어는 보여 주지 않는다)
+  // 👥 오늘의 도전자 · 정답자 (단어는 보여 주지 않는다)
   if (action === "board") {
-    const after = Number(body.after) || 0;
-    const [players, chat] = await Promise.all([
-      admin.from("kamantle_plays").select("member_id,name,status,tries,hints,finished_at,created_at").eq("day_no", no).in("status", ["playing", "won", "lost"]).order("finished_at", { ascending: true, nullsFirst: false }),
-      admin.from("kamantle_chat").select("id,member_id,name,text,created_at").eq("day_no", no).gt("id", after).order("id", { ascending: false }).limit(60),
-    ]);
+    const players = await admin.from("kamantle_plays").select("member_id,name,status,tries,hints,finished_at,created_at").eq("day_no", no).in("status", ["playing", "won", "lost"]).order("finished_at", { ascending: true, nullsFirst: false });
     return NextResponse.json({
       ok: true,
       no: no + 1,
       players: (players.data ?? []).map((p) => ({ name: p.name, status: p.status, tries: p.tries, hints: p.hints, at: p.finished_at, me: p.member_id === memberId })),
-      chat: (chat.data ?? []).reverse().map((c) => ({ id: c.id, name: c.name, text: c.text, me: c.member_id === memberId })),
     });
-  }
-
-  if (action === "chat") {
-    const text = String(body.text ?? "").trim().slice(0, 80);
-    if (!text) return fail("채팅 내용을 입력해 주세요.");
-    const member = await loadMember(admin, memberId);
-    if ("error" in member) return fail(member.error, member.status);
-    const { data: last } = await admin.from("kamantle_chat").select("created_at").eq("member_id", memberId).order("id", { ascending: false }).limit(1);
-    if (last?.[0] && Date.now() - new Date(last[0].created_at as string).getTime() < 700) return fail("조금 천천히 보내 주세요.");
-    // 정답이 들어간 말은 가려서 저장한다 (아직 못 맞힌 사람이 보지 않게)
-    const safe = text.replace(/\s+/g, "").includes(answer) ? "🙊 (정답이 들어간 말은 가렸어요)" : text;
-    const { error } = await admin.from("kamantle_chat").insert({ day_no: no, member_id: memberId, name: member.name, text: safe });
-    return error ? fail(`채팅을 저장하지 못했어요: ${error.message}`) : NextResponse.json({ ok: true });
   }
 
   if (action === "state") {
@@ -208,12 +191,15 @@ export async function POST(request: Request) {
     if (player.exp - unpaid * HINT_COST < HINT_COST) return fail(`점수가 부족해요. 힌트 1번에 ${HINT_COST}점이 필요해요.`);
     const ranks = play.guesses.map((g) => g.rank).filter((r): r is number => r !== null);
     const best = ranks.length ? Math.min(...ranks) : null;
-    const want = best !== null && best > 1 ? Math.max(2, Math.floor(best / 2)) : 300;
+    const want = best !== null ? Math.max(MIN_HINT_RANK, Math.floor(best / 2)) : 300;
     const order = Array.from(s.keys()).filter((i) => i !== target).sort((a, b) => s[b] - s[a]);
-    let pick = order[Math.min(order.length - 1, want - 2)];
-    for (let k = want - 2; k < order.length && play.guesses.some((g) => g.word === d.words[pick]); k++) pick = order[k + 1] ?? pick;
-    if (play.guesses.some((g) => g.word === d.words[pick])) return fail("더 줄 힌트가 없어요.");
-    const guess: Guess = { word: d.words[pick], sim: Math.round(s[pick] * 10000) / 100, rank: want, hint: true };
+    // order[0] 이 2위다. 원하는 순위부터 아직 안 나온 단어를 찾는다 (10위 안쪽은 절대 주지 않는다)
+    let k = Math.min(order.length - 1, want - 2);
+    while (k < order.length && play.guesses.some((g) => g.word === d.words[order[k]])) k++;
+    if (k >= order.length) return fail("더 줄 힌트가 없어요.");
+    const pick = order[k];
+    const rank = k + 2;
+    const guess: Guess = { word: d.words[pick], sim: Math.round(s[pick] * 10000) / 100, rank: rank <= SHOW_RANK ? rank : null, hint: true };
     const bad = await save({ guesses: [...play.guesses, guess], hints: play.hints + 1 });
     if (bad) return bad;
     const after = await readPlay();
