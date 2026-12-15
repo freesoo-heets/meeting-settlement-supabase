@@ -1,8 +1,8 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import { getServerAdmin } from "../../../lib/server-admin";
-import { fail, loadPlayer, requireMemberId } from "../../../lib/gameServer";
+import { fail, loadMember, loadPlayer, requireMemberId } from "../../../lib/gameServer";
 
 /*
  * 카맨틀 API — 매일 새 정답 단어 하나, 추측 단어와의 의미 가까움(순위)을 알려 준다.
@@ -17,11 +17,12 @@ const START_DAY = Date.UTC(2026, 11, 15); // 1번 문제: 2026-12-15 (KST)
 const SHOW_RANK = 1000;
 const MAX_HINTS = 10;
 const REWARD = 100;
+const HINT_COST = 5; // 힌트 1번당 점수 (봇이 차감)
 const TICKET_PRICE = 50; // 티켓이 없으면 자동 구매되는 값 (봇과 같게)
-const COLUMNS = "id,status,reject_reason,guesses,tries,hints,reward,day_no,updated_at";
+const COLUMNS = "id,status,reject_reason,guesses,tries,hints,hints_paid,reward,day_no,updated_at";
 
 type Guess = { word: string; sim: number; rank: number | null; hint?: boolean; correct?: boolean };
-type Play = { id: string; status: string; reject_reason: string | null; guesses: Guess[]; tries: number; hints: number; reward: number; day_no: number };
+type Play = { id: string; status: string; reject_reason: string | null; guesses: Guess[]; tries: number; hints: number; hints_paid: number; reward: number; day_no: number };
 
 type Data = { words: string[]; index: Map<string, number>; vec: Int8Array; answers: string[] };
 let cache: Data | null = null;
@@ -90,6 +91,7 @@ export async function POST(request: Request) {
       ok: true,
       no: no + 1,
       maxHints: MAX_HINTS,
+      hintCost: HINT_COST,
       reward: REWARD,
       play: play && {
         status: play.status,
@@ -101,6 +103,34 @@ export async function POST(request: Request) {
       },
       ...extra,
     });
+
+  // 👥 오늘의 도전자 · 정답자 · 채팅 (단어는 보여 주지 않는다)
+  if (action === "board") {
+    const after = Number(body.after) || 0;
+    const [players, chat] = await Promise.all([
+      admin.from("kamantle_plays").select("member_id,name,status,tries,hints,finished_at,created_at").eq("day_no", no).in("status", ["playing", "won", "lost"]).order("finished_at", { ascending: true, nullsFirst: false }),
+      admin.from("kamantle_chat").select("id,member_id,name,text,created_at").eq("day_no", no).gt("id", after).order("id", { ascending: false }).limit(60),
+    ]);
+    return NextResponse.json({
+      ok: true,
+      no: no + 1,
+      players: (players.data ?? []).map((p) => ({ name: p.name, status: p.status, tries: p.tries, hints: p.hints, at: p.finished_at, me: p.member_id === memberId })),
+      chat: (chat.data ?? []).reverse().map((c) => ({ id: c.id, name: c.name, text: c.text, me: c.member_id === memberId })),
+    });
+  }
+
+  if (action === "chat") {
+    const text = String(body.text ?? "").trim().slice(0, 80);
+    if (!text) return fail("채팅 내용을 입력해 주세요.");
+    const member = await loadMember(admin, memberId);
+    if ("error" in member) return fail(member.error, member.status);
+    const { data: last } = await admin.from("kamantle_chat").select("created_at").eq("member_id", memberId).order("id", { ascending: false }).limit(1);
+    if (last?.[0] && Date.now() - new Date(last[0].created_at as string).getTime() < 700) return fail("조금 천천히 보내 주세요.");
+    // 정답이 들어간 말은 가려서 저장한다 (아직 못 맞힌 사람이 보지 않게)
+    const safe = text.replace(/\s+/g, "").includes(answer) ? "🙊 (정답이 들어간 말은 가렸어요)" : text;
+    const { error } = await admin.from("kamantle_chat").insert({ day_no: no, member_id: memberId, name: member.name, text: safe });
+    return error ? fail(`채팅을 저장하지 못했어요: ${error.message}`) : NextResponse.json({ ok: true });
+  }
 
   if (action === "state") {
     const cur = await readPlay();
@@ -172,6 +202,10 @@ export async function POST(request: Request) {
 
   if (action === "hint") {
     if (play.hints >= MAX_HINTS) return fail(`힌트는 ${MAX_HINTS}개까지만 쓸 수 있어요.`);
+    const player = await loadPlayer(admin, memberId);
+    if ("error" in player) return fail(player.error, player.status);
+    const unpaid = Math.max(0, play.hints - play.hints_paid); // 봇이 아직 빼지 않은 힌트
+    if (player.exp - unpaid * HINT_COST < HINT_COST) return fail(`점수가 부족해요. 힌트 1번에 ${HINT_COST}점이 필요해요.`);
     const ranks = play.guesses.map((g) => g.rank).filter((r): r is number => r !== null);
     const best = ranks.length ? Math.min(...ranks) : null;
     const want = best !== null && best > 1 ? Math.max(2, Math.floor(best / 2)) : 300;
