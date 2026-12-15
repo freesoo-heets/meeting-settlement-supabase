@@ -176,7 +176,7 @@ export default function KamantleGame({ onClose, onBack }: Props) {
         )}
         {waiting && <p className="kmWait">🎫 티켓을 확인하고 있어요… 잠시만요</p>}
         <div className="kmInput">
-          <span title="매일 밤 12시에 새 단어로 바뀌어요. 단어를 입력하면 정답과의 유사도·순위(1000위까지)를 알려줘요. 명사만 가능해요.">ⓘ</span>
+          <span title="매일 밤 12시에 새 단어로 바뀌어요. 단어를 입력하면 정답과의 유사도·순위(1000위까지)를 알려줘요. 한글 단어를 입력하세요.">ⓘ</span>
           <input
             value={text}
             onChange={(event) => setText(event.target.value)}

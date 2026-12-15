@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash } from "crypto";
 import fs from "fs";
 import path from "path";
 import { getServerAdmin } from "../../../lib/server-admin";
@@ -25,7 +26,7 @@ const COLUMNS = "id,status,reject_reason,guesses,tries,hints,hints_paid,reward,d
 type Guess = { word: string; sim: number; rank: number | null; hint?: boolean; correct?: boolean };
 type Play = { id: string; status: string; reject_reason: string | null; guesses: Guess[]; tries: number; hints: number; hints_paid: number; reward: number; day_no: number; round: number; answer_word: string | null };
 
-type Data = { words: string[]; index: Map<string, number>; vec: Int8Array; answers: string[]; extras: string[]; more: Map<string, number>; moreVec: Int8Array };
+type Data = { words: string[]; index: Map<string, number>; vec: Int8Array; answers: string[]; extras: string[] };
 let cache: Data | null = null;
 
 function load(): Data {
@@ -38,13 +39,7 @@ function load(): Data {
   const vec = new Int8Array(buf.buffer, buf.byteOffset, buf.byteLength);
   const index = new Map<string, number>();
   words.forEach((w, i) => index.set(w, i));
-  // 추측만 할 수 있는 넓은 단어 (순위 · 힌트는 기본 단어 기준이라 그대로다)
-  const moreWords = JSON.parse(fs.readFileSync(path.join(dir, "ext.json"), "utf-8")) as string[];
-  const moreBuf = fs.readFileSync(path.join(dir, "ext.bin"));
-  const moreVec = new Int8Array(moreBuf.buffer, moreBuf.byteOffset, moreBuf.byteLength);
-  const more = new Map<string, number>();
-  moreWords.forEach((w, i) => more.set(w, i));
-  cache = { words, index, vec, answers, extras, more, moreVec };
+  cache = { words, index, vec, answers, extras };
   return cache;
 }
 
@@ -75,16 +70,40 @@ function sims(d: Data, target: number) {
   return out;
 }
 
-// 넓은 단어 하나와 정답의 가까움
-function simMore(d: Data, i: number, target: number) {
+// 기본 단어에 없는 말: 저장소(kamantle, 비공개)의 조각 파일에서 그 단어의 벡터만 찾는다.
+//  조각 = [단어목록 길이 4바이트][단어목록(줄바꿈)][단어수 x 300 int8], 번호 = md5(단어) % 1024
+const SHARDS = 1024;
+const SHARD_CACHE = 40;
+type Shard = { index: Map<string, number>; vec: Int8Array };
+const shardCache = new Map<number, Shard>();
+
+async function moreVector(admin: ReturnType<typeof getServerAdmin>, word: string): Promise<Int8Array | null> {
+  const no = createHash("md5").update(word, "utf8").digest().readUInt32BE(0) % SHARDS;
+  let shard = shardCache.get(no);
+  if (!shard) {
+    const { data, error } = await admin.storage.from("kamantle").download(`v1/${no}.bin`);
+    if (error || !data) throw new Error("단어 사전을 읽지 못했어요. 잠시 뒤 다시 해 주세요.");
+    const buf = Buffer.from(await data.arrayBuffer());
+    const headLen = buf.readUInt32LE(0);
+    const words = buf.toString("utf8", 4, 4 + headLen).split("\n");
+    const vec = new Int8Array(buf.buffer, buf.byteOffset + 4 + headLen, words.length * DIM);
+    shard = { index: new Map(words.map((w, i) => [w, i])), vec };
+    shardCache.set(no, shard);
+    if (shardCache.size > SHARD_CACHE) shardCache.delete(shardCache.keys().next().value as number);
+  }
+  const i = shard.index.get(word);
+  return i === undefined ? null : shard.vec.subarray(i * DIM, (i + 1) * DIM);
+}
+
+// 그 벡터와 정답의 가까움
+function simVector(d: Data, v: Int8Array, target: number) {
   let dot = 0;
   let a2 = 0;
   let b2 = 0;
   for (let k = 0; k < DIM; k++) {
-    const a = d.moreVec[i * DIM + k];
     const b = d.vec[target * DIM + k];
-    dot += a * b;
-    a2 += a * a;
+    dot += v[k] * b;
+    a2 += v[k] * v[k];
     b2 += b * b;
   }
   return dot / ((Math.sqrt(a2) || 1) * (Math.sqrt(b2) || 1));
@@ -235,16 +254,23 @@ export async function POST(request: Request) {
 
   if (action === "guess") {
     const word = String(body.word ?? "").trim();
-    if (!/^[가-힣]{1,8}$/.test(word)) return fail("한글 단어 하나만 입력해 주세요.");
+    if (!/^[가-힣]{1,15}$/.test(word)) return fail("한글 단어 하나만 입력해 주세요.");
     const gi = d.index.get(word);
-    const mi = gi === undefined ? d.more.get(word) : undefined;
-    if (gi === undefined && mi === undefined) return fail("사전에 없는 단어예요. (명사만 가능)");
+    let more: Int8Array | null = null;
+    if (gi === undefined) {
+      try {
+        more = await moreVector(admin, word);
+      } catch (e) {
+        return fail((e as Error).message, 500);
+      }
+      if (!more) return fail("사전에 없는 단어예요.");
+    }
     if (play.guesses.some((g) => g.word === word)) return fail("이미 입력한 단어예요.");
     let guess: Guess;
     if (gi === target) {
       guess = { word, sim: 100, rank: 1, correct: true };
     } else {
-      const sim = gi !== undefined ? s[gi] : simMore(d, mi!, target);
+      const sim = gi !== undefined ? s[gi] : simVector(d, more!, target);
       let better = 0;
       for (let i = 0; i < s.length; i++) if (s[i] > sim && i !== target) better++;
       const rank = better + 2;
