@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useGameViewport } from "./useGameViewport";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -442,7 +442,7 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
               <span className="gameHubIcon" aria-hidden="true">🔤</span>
               <div>
                 <strong>카맨틀</strong>
-                <span>매일 새 단어 · 의미가 가까운 순서로 추리 · 점수 없음</span>
+                <span>하루 한 판 · 티켓 1장 · 정답 100점 · 힌트 10개</span>
               </div>
               <button className="smallButton" onClick={() => setActive({ kind: "kamantle", id: "" })}>시작하기</button>
             </div>
@@ -502,3 +502,4 @@ export default function GameHub({ onClose, initial, currentMemberId, myName, myP
     </div>
   );
 }
+
