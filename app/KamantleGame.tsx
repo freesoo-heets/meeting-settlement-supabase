@@ -6,8 +6,8 @@ import { supabase } from "../lib/supabase";
 // 🔤 카맨틀 — 매일 바뀌는 정답 단어를 의미가 가까운 순서로 추리 (참가 티켓 1장 · 정답 100점 · 힌트 10개)
 
 type Guess = { word: string; sim: number; rank: number | null; correct?: boolean; hint?: boolean };
-type Play = { status: string; guesses: Guess[]; hints: number; tries: number; reward: number; answer?: string };
-type Player = { name: string; status: string; tries: number; hints: number; at: string | null; me: boolean };
+type Play = { round: number; status: string; guesses: Guess[]; hints: number; tries: number; reward: number; answer?: string };
+type Player = { name: string; status: string; tries: number; hints: number; at: string | null; solved: number; total: number; me: boolean };
 type Res = { players?: Player[]; hintCost?: number; ok: boolean; error?: string; no?: number; maxHints?: number; reward?: number; play?: Play | null; rejected?: string | null };
 
 type Props = { onClose: () => void; onBack?: () => void };
@@ -107,6 +107,13 @@ export default function KamantleGame({ onClose, onBack }: Props) {
   const sorted = useMemo(() => [...guesses].sort((a, b) => b.sim - a.sim), [guesses]);
   const last = guesses[guesses.length - 1];
 
+  const round = play?.round ?? 1;
+  // 첫 문제를 맞혔으면(2번째 문제부터는 끝나기만 하면) 이어할 수 있다
+  const canNext = solved || (lost && round > 1);
+  const nextRound = async () => {
+    if (busy) return;
+    if (await run({ action: "next" })) setText("");
+  };
   const start = async () => {
     if (busy || !window.confirm("티켓 1장을 쓰고 오늘의 카맨틀에 참가할까요?\n(티켓이 없으면 50점으로 자동 구매돼요)")) return;
     await run({ action: "start" });
@@ -151,9 +158,15 @@ export default function KamantleGame({ onClose, onBack }: Props) {
           <button onClick={onClose} aria-label="닫기">✕</button>
         </div>
         <div className="kmDate">{today}{no ? ` · ${no}번째 단어` : ""}</div>
-        <h2 className="kmTitle">{done ? (solved ? "정답입니다! 🎉" : "오늘의 정답") : "오늘의 정답은?"}</h2>
-        {lost && answer && <p className="kmAnswer">정답은 <b>{answer}</b> 였어요. 내일 다시 도전!</p>}
-        {solved && <p className="kmAnswer">{tries}번 만에 맞혔어요! 🎉 +{play?.reward ?? reward}점</p>}
+        <h2 className="kmTitle">{done ? (solved ? "정답입니다! 🎉" : "정답 공개") : round > 1 ? `${round}번째 문제` : "오늘의 정답은?"}</h2>
+        {round > 1 && !done && <p className="kmAnswer">이어하기 · 나만의 정답 · 티켓 · 보상 없음</p>}
+        {lost && answer && <p className="kmAnswer">정답은 <b>{answer}</b> 였어요.{round > 1 ? "" : " 내일 다시 도전!"}</p>}
+        {solved && <p className="kmAnswer"><b>{answer}</b> · {tries}번 만에 맞혔어요!{round === 1 ? ` +${play?.reward || reward}점` : ""}</p>}
+        {canNext && (
+          <div className="kmStart">
+            <button onClick={() => void nextRound()} disabled={busy}>다음 문제 도전 (무료 · 보상 없음)</button>
+          </div>
+        )}
         {loaded && !play && (
           <div className="kmStart">
             <p>하루 한 판 · 참가 🎫 티켓 1장 · 정답이면 💎 {reward}점 · 힌트 {maxHints}개까지(1번 {hintCost}점)</p>
@@ -201,13 +214,13 @@ export default function KamantleGame({ onClose, onBack }: Props) {
           {guesses.length === 0 && <p className="kmEmpty">아무 단어나 입력해보세요 ✍️</p>}
         </div>
         <div className="kmPeople">
-          <b>🏆 오늘의 정답자 {players.filter((p) => p.status === "won").length}명</b>
-          {players.filter((p) => p.status === "won").map((p, k) => (
-            <div key={`w${k}`} className={p.me ? "me" : ""}><span>{k + 1}. {p.name}</span><em>{p.tries}번 · 힌트 {p.hints}</em></div>
+          <b>🏆 오늘의 정답자 {players.filter((p) => p.solved > 0).length}명</b>
+          {players.filter((p) => p.solved > 0).map((p, k) => (
+            <div key={`w${k}`} className={p.me ? "me" : ""}><span>{k + 1}. {p.name}</span><em>오늘 {p.solved}개 · 누적 {p.total}개 · 첫 문제 {p.status === "won" ? `${p.tries}번` : "-"}</em></div>
           ))}
-          {players.some((p) => p.status !== "won") && (
+          {players.some((p) => p.solved === 0) && (
             <p>
-              {players.filter((p) => p.status !== "won").map((p) => `${p.name} ${p.status === "playing" ? `도전 중 ${p.tries}번` : "포기"}`).join(" · ")}
+              {players.filter((p) => p.solved === 0).map((p) => `${p.name} ${p.status === "playing" ? `도전 중 ${p.tries}번` : "포기"}`).join(" · ")}
             </p>
           )}
         </div>
