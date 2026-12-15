@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 // 🔤 카맨틀 — 매일 바뀌는 정답 단어를 의미가 가까운 순서로 추리 (참가 티켓 1장 · 정답 100점 · 힌트 10개)
@@ -118,17 +118,36 @@ export default function KamantleGame({ onClose, onBack }: Props) {
     if (busy || !window.confirm("티켓 1장을 쓰고 오늘의 카맨틀에 참가할까요?\n(티켓이 없으면 50점으로 자동 구매돼요)")) return;
     await run({ action: "start" });
   };
-  const submit = async () => {
-    const word = text.trim();
-    if (!word || busy || !playing) return;
-    if (await run({ action: "guess", word })) setText("");
+  // 엔터로 연달아 입력: 입력창은 바로 비우고, 보낸 단어는 차례대로 처리한다 (동시에 저장하면 기록이 섞인다)
+  const inputRef = useRef<HTMLInputElement>(null);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const stopped = useRef(false); // 맞혔거나 끝났으면 남은 단어는 보내지 않는다
+  const [pending, setPending] = useState(0);
+  stopped.current = !playing;
+  const submit = () => {
+    const word = (inputRef.current?.value ?? text).trim();
+    if (!word || !playing) return;
+    setText("");
+    inputRef.current?.focus();
+    setPending((n) => n + 1);
+    queue.current = queue.current.then(async () => {
+      if (!stopped.current) {
+        const res = await call({ action: "guess", word }).catch((): Res => ({ ok: false, error: "연결이 끊겼어요." }));
+        if (res.ok) {
+          setError("");
+          if (res.play && res.play.status !== "playing") stopped.current = true;
+          apply(res);
+        } else setError(`${word}: ${res.error ?? "실패했어요."}`);
+      }
+      setPending((n) => n - 1);
+    });
   };
   const hint = async () => {
-    if (busy || !playing || hintsLeft <= 0) return;
+    if (busy || pending > 0 || !playing || hintsLeft <= 0) return;
     await run({ action: "hint" });
   };
   const giveUp = async () => {
-    if (busy || !playing || !window.confirm("정답을 보고 오늘은 끝낼까요? (티켓은 돌려받지 못해요)")) return;
+    if (busy || pending > 0 || !playing || !window.confirm("정답을 보고 오늘은 끝낼까요? (티켓은 돌려받지 못해요)")) return;
     await run({ action: "giveup" });
   };
   const tries = guesses.filter((g) => !g.hint).length;
@@ -175,21 +194,26 @@ export default function KamantleGame({ onClose, onBack }: Props) {
           </div>
         )}
         {waiting && <p className="kmWait">🎫 티켓을 확인하고 있어요… 잠시만요</p>}
-        <div className="kmInput">
+        <form
+          className="kmInput"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
           <span title="매일 밤 12시에 새 단어로 바뀌어요. 단어를 입력하면 정답과의 유사도·순위(1000위까지)를 알려줘요. 한글 단어를 입력하세요.">ⓘ</span>
           <input
+            ref={inputRef}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) void submit();
-            }}
             placeholder={`${tries + 1}번째 단어`}
-            disabled={busy || !playing}
+            disabled={!playing}
+            autoComplete="off"
             enterKeyHint="send"
           />
-          <button onClick={() => void hint()} disabled={busy || !playing || hintsLeft <= 0} title={`힌트 1번에 ${hintCost}점`}>💡 힌트 {hintsLeft} (−{hintCost}점)</button>
-          <button onClick={() => void giveUp()} disabled={busy || !playing}>🏳️ 포기</button>
-        </div>
+          <button type="button" onClick={() => void hint()} disabled={busy || pending > 0 || !playing || hintsLeft <= 0} title={`힌트 1번에 ${hintCost}점`}>💡 힌트 {hintsLeft} (−{hintCost}점)</button>
+          <button type="button" onClick={() => void giveUp()} disabled={busy || pending > 0 || !playing}>🏳️ 포기</button>
+        </form>
         {error && <p className="kmError">{error}</p>}
         {last && (
           <div className="kmLast">
