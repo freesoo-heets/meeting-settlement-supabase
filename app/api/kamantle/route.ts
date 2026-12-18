@@ -17,9 +17,10 @@ const DIM = 300;
 const START_DAY = Date.UTC(2026, 11, 15); // 1번 문제: 2026-12-15 (KST)
 const SHOW_RANK = 1000;
 const MAX_HINTS = 10;
-const REWARD = 100;
+const REWARD = 200; // 오늘의 첫 문제 정답
+const REWARD_RETRY = 100; // 이어하기(티켓 1장) 정답
 const MIN_HINT_RANK = 11; // 힌트는 10위보다 먼 단어만 준다
-const HINT_COST = 5; // 힌트 1번당 점수 (봇이 차감)
+const HINT_COST = 10; // 힌트 1번당 점수 (봇이 차감)
 const TICKET_PRICE = 50; // 티켓이 없으면 자동 구매되는 값 (봇과 같게)
 const COLUMNS = "id,status,reject_reason,guesses,tries,hints,hints_paid,reward,day_no,round,answer_word,updated_at";
 
@@ -136,6 +137,7 @@ export async function POST(request: Request) {
       maxHints: MAX_HINTS,
       hintCost: HINT_COST,
       reward: REWARD,
+      retryReward: REWARD_RETRY,
       play: play && {
         round: play.round,
         status: play.status,
@@ -176,7 +178,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, no: no + 1, players });
   }
 
-  // 첫 문제를 맞힌 사람만: 다음 문제 (티켓 · 보상 없음)
+  // 첫 문제를 맞힌 사람만: 다음 문제 (티켓 1장 · 정답 100점) — 티켓은 봇이 차감한다
   if (action === "next") {
     const cur = await readPlay();
     if (cur.error) return fail(cur.error);
@@ -191,6 +193,10 @@ export async function POST(request: Request) {
     const used = new Set((seen ?? []).map((r) => r.answer_word as string));
     const fresh = d.extras.filter((w) => !used.has(w) && w !== daily);
     const pool = fresh.length ? fresh : d.extras;
+    if (player.tickets < 1 && player.exp < TICKET_PRICE) {
+      return fail(`티켓이 없고, 자동 구매할 ${TICKET_PRICE}점도 부족합니다. (지금 ${player.exp.toLocaleString("ko-KR")}점)`);
+    }
+    // 기본값 escrow → 봇이 티켓 1장을 차감하고 playing 으로 바꾼다 (정답이면 REWARD_RETRY 지급)
     const { error } = await admin.from("kamantle_plays").insert({
       member_id: memberId,
       name: player.name,
@@ -198,9 +204,6 @@ export async function POST(request: Request) {
       day_no: no,
       round: last.round + 1,
       answer_word: pool[Math.floor(Math.random() * pool.length)],
-      status: "playing",
-      escrow_state: "locked",
-      settle_state: "done", // 보상 없음
     });
     if (error && !/duplicate/i.test(error.message)) return fail(`다음 문제를 만들지 못했습니다: ${error.message}`);
     const again = await readPlay();
@@ -210,7 +213,14 @@ export async function POST(request: Request) {
   if (action === "state") {
     const cur = await readPlay();
     if (cur.error) return fail(cur.error);
-    if (cur.play) return view(cur.play);
+    if (cur.play) {
+      let why: string | null = null;
+      if (cur.play.status === "won" || cur.play.status === "lost") {
+        const { data: rj } = await admin.from("kamantle_plays").select("reject_reason").eq("member_id", memberId).eq("day_no", no).eq("status", "rejected").gt("round", cur.play.round).order("created_at", { ascending: false }).limit(1);
+        why = rj?.[0]?.reject_reason ?? null;
+      }
+      return view(cur.play, { rejected: why });
+    }
     // 오늘 참가가 거절됐으면 이유를 보여 준다
     const { data: rej } = await admin.from("kamantle_plays").select("reject_reason").eq("member_id", memberId).eq("day_no", no).eq("status", "rejected").order("created_at", { ascending: false }).limit(1);
     return view(null, { rejected: rej?.[0]?.reject_reason ?? null });
@@ -277,7 +287,7 @@ export async function POST(request: Request) {
       guess = { word, sim: Math.round(sim * 10000) / 100, rank: rank <= SHOW_RANK ? rank : null };
     }
     const patch: Record<string, unknown> = { guesses: [...play.guesses, guess], tries: play.tries + 1 };
-    if (guess.correct) Object.assign(patch, { status: "won", reward: play.round === 1 ? REWARD : 0, finished_at: new Date().toISOString() });
+    if (guess.correct) Object.assign(patch, { status: "won", reward: play.round === 1 ? REWARD : REWARD_RETRY, finished_at: new Date().toISOString() });
     const bad = await save(patch);
     if (bad) return bad;
     const after = await readPlay();

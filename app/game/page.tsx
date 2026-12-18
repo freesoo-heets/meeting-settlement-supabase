@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { getServerAdmin } from "../../lib/server-admin";
 import { holdemTableLabel, holdemTableNumbers } from "../../lib/holdemNo";
 
@@ -40,7 +40,7 @@ async function describe(kind: Kind, id: string) {
         description: `${data.tries}/${data.max_tries}번째 도전 중 · 눌러서 같이 보며 채팅하세요`,
       };
     }
-    if (kind === "kamantle") return { title: "🔤 카맨틀", description: "오늘의 단어를 추리해요 · 티켓 1장 · 정답 100점 · 눌러서 참가하세요" };
+    if (kind === "kamantle") return { title: "🔤 카맨틀", description: "오늘의 단어를 추리해요 · 티켓 1장 · 정답 200점 · 눌러서 참가하세요" };
     if (kind === "song") {
       if (id === "start") return { title: "🎧 노래 맞추기", description: "노래 듣고 제목 맞히기 · 눌러서 방을 만들거나 참가하세요" };
       const { data } = await admin.from("song_rooms").select("host_name,players,max_players,song_total").eq("id", id).maybeSingle();

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-// 🔤 카맨틀 — 매일 바뀌는 정답 단어를 의미가 가까운 순서로 추리 (참가 티켓 1장 · 정답 100점 · 힌트 10개)
+// 🔤 카맨틀 — 매일 바뀌는 정답 단어를 의미가 가까운 순서로 추리 (참가 티켓 1장 · 정답 200점 · 이어하기 티켓 1장 · 정답 100점 · 힌트 10개)
 
 type Guess = { word: string; sim: number; rank: number | null; correct?: boolean; hint?: boolean };
 type Play = { round: number; status: string; guesses: Guess[]; hints: number; tries: number; reward: number; answer?: string };
@@ -27,14 +27,14 @@ async function call(body: Record<string, unknown>): Promise<Res> {
 export default function KamantleGame({ onClose, onBack }: Props) {
   const [no, setNo] = useState<number | null>(null);
   const [maxHints, setMaxHints] = useState(10);
-  const [reward, setReward] = useState(100);
+  const [reward, setReward] = useState(200);
   const [play, setPlay] = useState<Play | null>(null);
   const [rejected, setRejected] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [hintCost, setHintCost] = useState(5);
+  const [hintCost, setHintCost] = useState(10);
   const [players, setPlayers] = useState<Player[]>([]);
 
   // 👥 도전자 · 정답자는 5초마다 새로 읽는다
@@ -111,7 +111,7 @@ export default function KamantleGame({ onClose, onBack }: Props) {
   // 첫 문제를 맞혔으면(2번째 문제부터는 끝나기만 하면) 이어할 수 있다
   const canNext = solved || (lost && round > 1);
   const nextRound = async () => {
-    if (busy) return;
+    if (busy || !window.confirm("티켓 1장을 쓰고 다음 문제에 도전할까요?\n(정답이면 100점 · 티켓이 없으면 50점으로 자동 구매돼요)")) return;
     if (await run({ action: "next" })) setText("");
   };
   const start = async () => {
@@ -178,17 +178,18 @@ export default function KamantleGame({ onClose, onBack }: Props) {
         </div>
         <div className="kmDate">{today}{no ? ` · ${no}번째 단어` : ""}</div>
         <h2 className="kmTitle">{done ? (solved ? "정답입니다! 🎉" : "정답 공개") : round > 1 ? `${round}번째 문제` : "오늘의 정답은?"}</h2>
-        {round > 1 && !done && <p className="kmAnswer">이어하기 · 나만의 정답 · 티켓 · 보상 없음</p>}
+        {round > 1 && !done && <p className="kmAnswer">이어하기 · 나만의 정답 · 티켓 1장 · 정답 100점</p>}
         {lost && answer && <p className="kmAnswer">정답은 <b>{answer}</b> 였어요.{round > 1 ? "" : " 내일 다시 도전!"}</p>}
-        {solved && <p className="kmAnswer"><b>{answer}</b> · {tries}번 만에 맞혔어요!{round === 1 ? ` +${play?.reward || reward}점` : ""}</p>}
+        {solved && <p className="kmAnswer"><b>{answer}</b> · {tries}번 만에 맞혔어요!{play?.reward ? ` +${play.reward}점` : ""}</p>}
         {canNext && (
           <div className="kmStart">
-            <button onClick={() => void nextRound()} disabled={busy}>다음 문제 도전 (무료 · 보상 없음)</button>
+            <button onClick={() => void nextRound()} disabled={busy}>다음 문제 도전 (티켓 1장 · 정답 100점)</button>
+            {rejected && <p className="kmError">{rejected}</p>}
           </div>
         )}
         {loaded && !play && (
           <div className="kmStart">
-            <p>하루 한 판 · 참가 🎫 티켓 1장 · 정답이면 💎 {reward}점 · 힌트 {maxHints}개까지(1번 {hintCost}점)</p>
+            <p>하루 한 판 · 참가 🎫 티켓 1장 · 정답이면 💎 {reward}점 · 이어하기는 🎫 티켓 1장 · 💎 100점 · 힌트 {maxHints}개까지(1번 {hintCost}점)</p>
             {rejected && <p className="kmError">{rejected}</p>}
             <button onClick={() => void start()} disabled={busy}>참가하기</button>
           </div>
