@@ -6,6 +6,7 @@ import { matchesHangul } from "../lib/hangulSearch";
 import PointRanking, { PointHistoryBox, type PointRow } from "./PointRanking";
 import GameHub, { type GameKind } from "./GameHub";
 import BotAdmin from "./BotAdmin";
+import { PRE_SITE_MEETINGS } from "./preSiteMeetings";
 import { ChatLogModal, chatAgo, useLastChats } from "./ChatLog";
 import SettlementPayments, { type PayRow } from "./SettlementPayments";
 
@@ -1583,13 +1584,29 @@ export default function Home() {
     for (const meeting of rankingMeetings) {
       for (const memberId of new Set(meeting.attendeeIds)) counts.set(memberId, (counts.get(memberId) ?? 0) + 1);
     }
+    // 사이트 집계 시작(2026-09-01) 이전 벙은 엑셀 월별 횟수로 더한다 (기간에 달 전체가 들어갈 때만)
+    const { start, end } = rankingRange;
+    if (start && end && start <= end) {
+      const lastDay = (ym: string) => {
+        const [y, m] = ym.split("-").map(Number);
+        return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+      };
+      for (const [memberId, byMonth] of Object.entries(PRE_SITE_MEETINGS)) {
+        let add = 0;
+        for (const [ym, n] of Object.entries(byMonth)) {
+          if (ym === "2025-xx") { if (start <= "2025-01-01" && end >= "2025-12-31") add += n; continue; }
+          if (`${ym}-01` >= start && lastDay(ym) <= end) add += n;
+        }
+        if (add > 0) counts.set(memberId, (counts.get(memberId) ?? 0) + add);
+      }
+    }
     const ranked = members
       .filter((member) => counts.has(member.id))
       .map((member) => ({ member, attendanceCount: counts.get(member.id) ?? 0 }))
       .sort((a, b) => b.attendanceCount - a.attendanceCount || a.member.name.localeCompare(b.member.name, "ko"))
       .slice(0, 5);
     return ranked.map((item) => ({ ...item, displayRank: ranked.findIndex((candidate) => candidate.attendanceCount === item.attendanceCount) + 1 }));
-  }, [rankingMeetings, members]);
+  }, [rankingMeetings, rankingRange, members]);
 
   const costMissingMeetings = useMemo(
     () => monthMeetings.filter((meeting) => meeting.cost == null),
@@ -4210,7 +4227,7 @@ async function setAttendanceMembers(memberIds: string[]) {
 
           <section className="panel rankingPeriodPanel">
             <div className="panelHead compactHead">
-              <div><h2>📅 기간별 시상식 조회</h2><p>참석·벙주 횟수는 모임 기록에서 바로 집계합니다.</p></div>
+              <div><h2>📅 기간별 시상식 조회</h2><p>참석·벙주 횟수는 모임 기록에서 바로 집계합니다. (2026-09 이전 참석은 엑셀 기록을 월 단위로 더함)</p></div>
               <strong>{rankingRange.label}</strong>
             </div>
             <div className="rankingPeriodControls">
