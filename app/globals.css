@@ -7680,3 +7680,8 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .rankingAwardMessage { align-items: stretch; }
   .rankingAwardMessage .primaryButton { width: 100%; }
 }
+
+/* 2026-12-21 홀덤(폰): 위쪽 자리의 베팅금이 오른쪽 자리(푸들 등)에 가려져 안 보임 → 위쪽 자리 카드 왼쪽에 둔다 */
+@media (max-width: 520px) {
+  .hdSeat.top .hdBet { top: calc(100% + 22px); left: calc(50% - 74px); transform: translateX(-100%); z-index: 4; }
+}
