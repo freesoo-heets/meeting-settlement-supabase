@@ -7681,7 +7681,7 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .rankingAwardMessage .primaryButton { width: 100%; }
 }
 
-/* 2026-12-21 홀덤(폰): 위쪽 자리의 베팅금이 오른쪽 자리(푸들 등)에 가려져 안 보임 → 위쪽 자리 카드 바로 아래 가운데(양옆 자리와 안 겹침, POT 위)에 둔다 */
+/* 2026-12-21 홀덤(폰): 위쪽 자리의 베팅금이 오른쪽 자리(푸들 등)에 가려져 안 보임 → 위쪽 자리 자리표 오른쪽 옆(카드·POT·양옆 자리와 안 겹침)에 둔다 */
 @media (max-width: 520px) {
-  .hdSeat.top .hdBet { top: calc(100% + 100px); left: 50%; transform: translateX(-50%); z-index: 4; }
+  .hdSeat.top .hdBet { top: 50%; left: calc(100% + 6px); transform: translateY(-50%); z-index: 4; }
 }
