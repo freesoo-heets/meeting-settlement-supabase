@@ -549,7 +549,7 @@ export function HoldemTableView({
                   <span className={`hdClock ${secondsLeft <= 5 ? "hurry" : ""}`}>{secondsLeft}</span>
                 )}
                 {(bottom.leaving || (bottom.out && bottom.chips > 0)) && (
-                  <span className="hdStatus">{bottom.leaving ? "자리 비움" : "다음 판부터"}</span>
+                  <span className="hdStatus wait">{bottom.leaving ? "자리 비움" : "대기 중"}</span>
                 )}
                 {bottom.showWatchers && <span className="hdWatchMark" title="관전자에게 카드를 보여주는 중">👀</span>}
               </div>

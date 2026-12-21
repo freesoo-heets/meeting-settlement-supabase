@@ -7642,6 +7642,9 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   right: auto;
   white-space: nowrap;
 }
+/* 2026-12-21 홀덤: 관전 공개 배지가 닉네임을 가리지 않게 자리표 바깥 아래쪽으로, 내 자리 대기 배지는 닉네임을 덮지 않게 */
+.hdPill .hdWatchMark { top: auto; bottom: -10px; left: auto; right: 6px; }
+.hdMe .hdStatus.wait { top: -10px; right: 4px; }
 .hdSeat .hdSeatCards.open {
   gap: 5px;
   height: auto;
