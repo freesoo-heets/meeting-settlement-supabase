@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -1601,7 +1601,7 @@ export default function Home() {
       }
     }
     const ranked = members
-      .filter((member) => counts.has(member.id))
+      .filter((member) => member.active && counts.has(member.id))
       .map((member) => ({ member, attendanceCount: counts.get(member.id) ?? 0 }))
       .sort((a, b) => b.attendanceCount - a.attendanceCount || a.member.name.localeCompare(b.member.name, "ko"))
       .slice(0, 5);
@@ -1682,7 +1682,7 @@ export default function Home() {
       }
     }
     const ranked = members
-      .filter((member) => counts.has(member.id))
+      .filter((member) => member.active && counts.has(member.id))
       .map((member) => ({ member, hostCount: counts.get(member.id) ?? 0 }))
       .sort((a, b) => b.hostCount - a.hostCount || a.member.name.localeCompare(b.member.name, "ko"))
       .slice(0, 5);
@@ -4227,7 +4227,7 @@ async function setAttendanceMembers(memberIds: string[]) {
 
           <section className="panel rankingPeriodPanel">
             <div className="panelHead compactHead">
-              <div><h2>📅 기간별 시상식 조회</h2><p>참석·벙주 횟수는 모임 기록에서 바로 집계합니다. (2026-09 이전 참석은 엑셀 기록을 월 단위로 더함)</p></div>
+              <div><h2>📅 기간별 시상식 조회</h2><p>참석·벙주 횟수는 모임 기록에서 바로 집계합니다. (2026-09 이전 참석은 엑셀 기록을 월 단위로 더함 · 탈퇴한 회원 제외)</p></div>
               <strong>{rankingRange.label}</strong>
             </div>
             <div className="rankingPeriodControls">
