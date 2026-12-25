@@ -197,6 +197,7 @@ export default function KamantleGame({ onClose, onBack }: Props) {
         {waiting && <p className="kmWait">🎫 티켓을 확인하고 있어요… 잠시만요</p>}
         <form
           className="kmInput"
+          autoComplete="off"
           onSubmit={(event) => {
             event.preventDefault();
             submit();
@@ -210,6 +211,14 @@ export default function KamantleGame({ onClose, onBack }: Props) {
             placeholder={`${tries + 1}번째 단어`}
             disabled={!playing}
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            name="km-guess-word"
+            aria-autocomplete="none"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-form-type="other"
             enterKeyHint="send"
           />
           <button type="button" onClick={() => void hint()} disabled={busy || pending > 0 || !playing || hintsLeft <= 0} title={`힌트 1번에 ${hintCost}점`}>💡 힌트 {hintsLeft} (−{hintCost}점)</button>
