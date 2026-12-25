@@ -119,7 +119,7 @@ export default function KamantleGame({ onClose, onBack }: Props) {
     await run({ action: "start" });
   };
   // 엔터로 연달아 입력: 입력창은 바로 비우고, 보낸 단어는 차례대로 처리한다 (동시에 저장하면 기록이 섞인다)
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const queue = useRef<Promise<void>>(Promise.resolve());
   const stopped = useRef(false); // 맞혔거나 끝났으면 남은 단어는 보내지 않는다
   const [pending, setPending] = useState(0);
@@ -204,10 +204,18 @@ export default function KamantleGame({ onClose, onBack }: Props) {
           }}
         >
           <span title="매일 밤 12시에 새 단어로 바뀌어요. 단어를 입력하면 정답과의 유사도·순위(1000위까지)를 알려줘요. 한글 단어를 입력하세요.">ⓘ</span>
-          <input
+          {/* 12-25: input 이면 삼성 키보드가 로그인칸으로 보고 비밀번호·주소 자동완성 막대를 띄워 화면을 가렸다 → 한 줄짜리 textarea 로 */}
+          <textarea
             ref={inputRef}
+            rows={1}
             value={text}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => setText(event.target.value.replace(/[\r\n]+/g, ""))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                submit();
+              }
+            }}
             placeholder={`${tries + 1}번째 단어`}
             disabled={!playing}
             autoComplete="off"
@@ -270,7 +278,7 @@ export default function KamantleGame({ onClose, onBack }: Props) {
           .kmAnswer { text-align:center; margin:-6px 0 12px; }
           .kmInput { display:flex; align-items:center; gap:8px; border:1px solid #cbd5e1; border-radius:8px; padding:4px 10px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
           .kmInput > span { color:var(--mut); cursor:help; }
-          .kmInput input { flex:1; min-width:0; height:38px; border:0; border-right:1px solid var(--bd); background:transparent; color:var(--fg); font-size:16px; outline:none; padding:0 4px; }
+          .kmInput input, .kmInput textarea { flex:1; min-width:0; height:38px; border:0; border-right:1px solid var(--bd); background:transparent; color:var(--fg); font-size:16px; font-family:inherit; line-height:24px; outline:none; padding:7px 4px; resize:none; overflow:hidden; white-space:nowrap; }
           .kmInput button { background:none; border:0; color:var(--fg); font-size:14px; cursor:pointer; padding:4px 2px; white-space:nowrap; }
           .kmInput button:disabled { opacity:.4; }
           .kmStart { text-align:center; margin:4px 0 14px; display:grid; gap:8px; } .kmStart button { height:44px; border:0; border-radius:8px; background:var(--blue); color:#fff; font-weight:700; font-size:16px; cursor:pointer; } .kmStart button:disabled { opacity:.5; }
