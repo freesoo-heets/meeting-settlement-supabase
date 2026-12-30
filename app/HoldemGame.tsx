@@ -267,7 +267,7 @@ export function HoldemTableView({
     const timer = window.setTimeout(() => setRevealDone(true), 700);
     return () => window.clearTimeout(timer);
   }, [table.stage, contested, boardReady, revealed, showdownSeats.length]);
-  const isRevealed = (id: number) => showdownSeats.indexOf(id) > -1 && showdownSeats.indexOf(id) < revealed;
+  const isRevealed = (id: number) => handOver && showdownSeats.indexOf(id) > -1 && showdownSeats.indexOf(id) < revealed; // 판이 끝났을 때만 (새 판 첫 화면에 지난 판 공개 상태가 남아 보이지 않게)
   const wonAmount = (id: number) => table.winners.find((w) => w.id === id)?.amount ?? 0;
   // 결과(승자 · 칩)는 모두 공개된 뒤에만. 모두 폴드한 판은 바로
   const resultShown = handOver && (!contested || (boardReady && revealed >= showdownSeats.length && revealDone));
