@@ -7,7 +7,7 @@ import { useGameSound } from "./gameSound";
 import { EMOTES, EmoteIcon, type EmoteKind } from "./OmokEmotes";
 import { EMOTES2, EmoteIconV2, type Emote2Kind } from "./EmotesV2";
 import * as SND1 from "./holdemSound";
-import * as SND2 from "./holdemSoundV2";
+import * as SND2 from "./holdemSoundV3";
 import {
   act,
   bestHand,
