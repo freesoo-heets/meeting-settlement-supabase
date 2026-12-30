@@ -6,9 +6,8 @@ import { useGameViewport } from "./useGameViewport";
 import { useGameSound } from "./gameSound";
 import { EMOTES, EmoteIcon, type EmoteKind } from "./OmokEmotes";
 import { EMOTES2, EmoteIconV2, type Emote2Kind } from "./EmotesV2";
-import {
-  sndBoard, sndDeal, sndFlip, sndForLog, sndHurry, sndLose, sndMyTurn, sndPot, sndShowdown, sndWin,
-} from "./holdemSound";
+import * as SND1 from "./holdemSound";
+import * as SND2 from "./holdemSoundV2";
 import {
   act,
   bestHand,
@@ -194,6 +193,7 @@ export function HoldemTableView({
   const emoteAt = (member?: string) => (member ? emotes.filter((e) => e.member === member) : []);
   const watcherEmotes = emotes.filter((e) => !table.players.some((p) => !p.empty && p.member === e.member));
   useGameViewport();
+  const snd: typeof SND2 = labs ? SND2 : (SND1 as unknown as typeof SND2); // 🧪 새 효과음(gpt-6.3-astra 작성)은 시험 페이지만
   const [ranksOpen, setRanksOpen] = useState(false); // 휴대폰: 족보표 펼치기
   const [panel, setPanel] = useState<null | "raise" | "allin">(null); // 🧪 레이즈 슬라이더 · 올인 확인 창
   const [raiseTo, setRaiseTo] = useState(0);
@@ -368,13 +368,13 @@ export function HoldemTableView({
     else fn();
   };
   useEffect(() => {
-    if (dealt > 0 && dealt <= dealTotal) sfx(sndDeal);
+    if (dealt > 0 && dealt <= dealTotal) sfx(snd.sndDeal);
   }, [dealt]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (myPeek > 0) sfx(sndFlip);
+    if (myPeek > 0) sfx(snd.sndFlip);
   }, [myPeek]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (boardShown > 0) sfx(sndBoard);
+    if (boardShown > 0) sfx(snd.sndBoard);
   }, [boardShown]); // eslint-disable-line react-hooks/exhaustive-deps
   // 행동(체크 · 콜 · 레이즈 · 올인 · 폴드): 새로 생긴 기록 줄로 안다 (처음 열 때 · 새 판 첫 줄은 소리 없음)
   const seenLog = useRef<{ hand: number; lines: string[] } | null>(null);
@@ -389,26 +389,26 @@ export function HoldemTableView({
         break;
       }
     }
-    table.log.slice(overlap).forEach((line, k) => sfx(() => sndForLog(line), k * 160));
+    table.log.slice(overlap).forEach((line, k) => sfx(() => snd.sndForLog(line), k * 160));
   }, [table.log, table.handNo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (myTurn) sfx(sndMyTurn);
+    if (myTurn) sfx(snd.sndMyTurn);
   }, [myTurn]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (myTurn && secondsLeft !== null && secondsLeft > 0 && secondsLeft <= 5) sfx(sndHurry);
+    if (myTurn && secondsLeft !== null && secondsLeft > 0 && secondsLeft <= 5) sfx(snd.sndHurry);
   }, [secondsLeft]); // eslint-disable-line react-hooks/exhaustive-deps
   const suspense = handOver && !revealDone && contested && (boardReady || (labs && allInShow));
   useEffect(() => {
-    if (suspense) sfx(sndShowdown);
+    if (suspense) sfx(snd.sndShowdown);
   }, [suspense]); // eslint-disable-line react-hooks/exhaustive-deps
   // 결과: 팟이 승자에게 → 내가 이겼으면 승리, 끝까지 가서 졌으면 패배 (열자마자 보이는 지난 결과는 소리 없음)
   const mountedResult = useRef(resultShown ? table.handNo : -1);
   useEffect(() => {
     if (!resultShown || table.handNo === 0 || mountedResult.current === table.handNo || table.winners.length === 0) return;
-    sfx(sndPot);
+    sfx(snd.sndPot);
     if (seated && me && !me.out) {
-      if (isWin(meIndex)) sfx(sndWin, 450);
-      else if (contested && !me.folded) sfx(sndLose, 450);
+      if (isWin(meIndex)) sfx(snd.sndWin, 450);
+      else if (contested && !me.folded) sfx(snd.sndLose, 450);
     }
   }, [resultShown, table.handNo]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -572,7 +572,7 @@ export function HoldemTableView({
                     <div className="hdEmoteShade" onClick={() => setEmoteOpen(false)} />
                     <div className="hdEmotePop2" role="group" aria-label="감정표현">
                       {EMOTES2.map((item) => (
-                        <button key={item.kind} disabled={emoteReadyIn > 0} aria-label={item.label} title={item.label} onClick={() => { onEmote(item.kind as EmoteKind); setEmoteOpen(false); }}>
+                        <button key={item.kind} disabled={emoteReadyIn > 0} aria-label={item.label} title={item.label} onClick={() => { onEmote(item.kind as EmoteKind); sfx(() => snd.sndEmote?.()); setEmoteOpen(false); }}>
                           <EmoteIconV2 kind={item.kind} />
                         </button>
                       ))}
