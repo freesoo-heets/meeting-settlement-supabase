@@ -7818,3 +7818,5 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdBar.labs { grid-template-columns: repeat(7, 1fr); }
   .hdBar.labs .quick, .hdBar.labs .fold, .hdBar.labs .call, .hdBar.labs .detail, .hdBar.labs .allin { display: grid; grid-column: span 1; order: 0; }
 }
+/* 🧪 감정표현 9개: 3x3 */
+.hdEmotePop2 { display: grid; grid-template-columns: repeat(3, 46px); gap: 6px; }

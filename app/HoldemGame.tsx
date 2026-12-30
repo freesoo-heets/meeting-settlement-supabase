@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useGameViewport } from "./useGameViewport";
 import { useGameSound } from "./gameSound";
 import { EMOTES, EmoteIcon, type EmoteKind } from "./OmokEmotes";
+import { EMOTES2, EmoteIconV2, type Emote2Kind } from "./EmotesV2";
 import {
   sndBoard, sndDeal, sndFlip, sndForLog, sndHurry, sndLose, sndMyTurn, sndPot, sndShowdown, sndWin,
 } from "./holdemSound";
@@ -175,10 +176,10 @@ type ViewProps = {
 
 export type HoldemEmote = { key: number; kind: EmoteKind; member: string; name: string };
 
-function EmotePop({ emote, watcher }: { emote: HoldemEmote; watcher?: boolean }) {
+function EmotePop({ emote, watcher, v2 }: { emote: HoldemEmote; watcher?: boolean; v2?: boolean }) {
   return (
     <div className={`hdEmotePop ${watcher ? "center" : ""}`}>
-      <EmoteIcon kind={emote.kind} />
+      {v2 ? <EmoteIconV2 kind={emote.kind as Emote2Kind} /> : <EmoteIcon kind={emote.kind} />}
       {watcher && <span>👀 {emote.name}</span>}
     </div>
   );
@@ -522,7 +523,7 @@ export function HoldemTableView({
               const turn = table.turn === p.id && !handOver && dealDone;
               return (
                 <div key={p.id} className={`hdSeat ${pos} ${turn ? "turn" : ""} ${p.folded || p.out ? "folded" : ""} ${win ? "win" : ""} ${lost ? "lost" : ""}`}>
-                  {emoteAt(p.member).map((e) => <EmotePop key={e.key} emote={e} />)}
+                  {emoteAt(p.member).map((e) => <EmotePop key={e.key} emote={e} v2={labs} />)}
                   {bubbleOf(p.id)}
                   {labs && win && <span key={table.handNo} className="hdFly" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
                   <div className="hdTags">
@@ -570,9 +571,9 @@ export function HoldemTableView({
                   <>
                     <div className="hdEmoteShade" onClick={() => setEmoteOpen(false)} />
                     <div className="hdEmotePop2" role="group" aria-label="감정표현">
-                      {EMOTES.map((item) => (
-                        <button key={item.kind} disabled={emoteReadyIn > 0} aria-label={item.label} title={item.label} onClick={() => { onEmote(item.kind); setEmoteOpen(false); }}>
-                          <EmoteIcon kind={item.kind} />
+                      {EMOTES2.map((item) => (
+                        <button key={item.kind} disabled={emoteReadyIn > 0} aria-label={item.label} title={item.label} onClick={() => { onEmote(item.kind as EmoteKind); setEmoteOpen(false); }}>
+                          <EmoteIconV2 kind={item.kind} />
                         </button>
                       ))}
                     </div>
@@ -592,7 +593,7 @@ export function HoldemTableView({
             </div>
           ) : (
             <div className={`hdMe ${table.turn === base && !handOver && dealDone ? "turn" : ""} ${bottomWin ? "win" : ""} ${resultShown && contested && !bottomWin && !bottom.folded && !bottom.out ? "lost" : ""}`}>
-              {emoteAt(bottom.member).map((e) => <EmotePop key={e.key} emote={e} />)}
+              {emoteAt(bottom.member).map((e) => <EmotePop key={e.key} emote={e} v2={labs} />)}
               {bubbleOf(base)}
               {labs && bottomWin && <span key={table.handNo} className="hdFly" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
               <div className="hdTags me">
