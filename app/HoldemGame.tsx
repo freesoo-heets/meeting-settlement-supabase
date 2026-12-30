@@ -398,7 +398,7 @@ export function HoldemTableView({
   const cost = (amount: number, lose = false) => (
     <em className={`hdCost ${lose ? "lose" : ""}`}>{amount === 0 ? "0" : `${lose ? "−" : "+"}${fmt(amount)}`}</em>
   );
-  const raiseDisabled = !info || info.minRaiseTo >= info.maxTo;
+  const raiseDisabled = !info || info.minRaiseTo >= info.maxTo || !info.canRaise;
   useEffect(() => { if (!myTurn) setPanel(null); }, [myTurn]);
   const openRaise = () => { if (!info) return; setRaiseTo(sized(0.5)); setPanel("raise"); };
   const confirmRaise = () => { setPanel(null); raise(raiseTo); };
@@ -604,7 +604,7 @@ export function HoldemTableView({
               <button disabled={busy || raiseDisabled} onClick={openRaise}>
                 {cost(raiseDisabled ? 0 : info.minRaiseTo - me.bet)}레이즈
               </button>
-              <button className="allin" disabled={busy} onClick={() => setPanel("allin")}>
+              <button className="allin" disabled={busy || !info.canRaise} onClick={() => setPanel("allin")}>
                 {cost(me.chips)}올인
               </button>
             </>
@@ -625,7 +625,7 @@ export function HoldemTableView({
               <button disabled={busy || raiseDisabled} onClick={() => raise(sized(1))}>
                 {cost(raiseDisabled ? 0 : sized(1) - me.bet)}풀
               </button>
-              <button className="allin" disabled={busy} onClick={() => send({ type: "allin" })}>
+              <button className="allin" disabled={busy || !info.canRaise} onClick={() => send({ type: "allin" })}>
                 {cost(me.chips)}올인
               </button>
             </>
@@ -679,7 +679,7 @@ export function HoldemTableView({
 
 // 🤖 연습판: 나 + 봇 3명 (연습용 칩 · 점수 · 티켓과 무관)
 export default function HoldemGame({ onClose, onBack, myName, labs = false }: { onClose: () => void; onBack?: () => void; myName: string; labs?: boolean }) {
-  const [table, setTable] = useState<Table>(() => newTable(myName));
+  const [table, setTable] = useState<Table>(() => newTable(myName, labs));
   const [ready, setReady] = useState(false);
 
   // 봇 차례면 잠깐 생각한 뒤 행동
@@ -707,7 +707,7 @@ export default function HoldemGame({ onClose, onBack, myName, labs = false }: { 
       labs={labs}
       idleBar={({ handOver, resultShown }) =>
         !handOver || !resultShown ? null : table.handNo > 0 && gameOver ? (
-          <button className="next" onClick={() => setTable(startHand(newTable(myName)))}>
+          <button className="next" onClick={() => setTable(startHand(newTable(myName, labs)))}>
             {me.chips > 0 ? "모두 이겼어요 · 처음부터 다시" : "칩을 다 잃었어요 · 처음부터 다시"}
           </button>
         ) : (

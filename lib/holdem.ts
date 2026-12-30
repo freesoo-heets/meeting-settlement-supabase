@@ -82,6 +82,7 @@ export type Player = {
   folded: boolean;
   allIn: boolean;
   acted: boolean;     // 마지막 레이즈 이후 행동했는지
+  closed?: boolean;   // v2: 숏올인 때문에 이번엔 레이즈 불가 (콜·폴드만)
   out: boolean;       // 칩이 없어 빠짐
   // ── 온라인 테이블용 ──
   seatId?: string;    // holdem_seats.id
@@ -118,11 +119,13 @@ export type Table = {
   handNo: number;
   winners: Array<{ id: number; amount: number; hand: string; name?: string }>;
   leftSeats?: string[]; // 온라인: 이미 정산(일어남)한 자리 — 다시 앉히지 않게
+  v2?: boolean;         // 🧪 개선 규칙(숏올인 재레이즈 제한 · 동점 잔여 칩 딜러 왼쪽부터) — 시험 연습판만 켬
+  lastFull?: number;    // v2: 마지막으로 '정식 레이즈'가 된 베팅 높이 (숏올인 누적 판단용)
 };
 
 export const START_CHIPS = 1000;
 
-export function newTable(myName: string): Table {
+export function newTable(myName: string, v2 = false): Table {
   const names = [myName || "나", "🤖 영식", "🤖 순자", "🤖 광수"];
   return {
     players: names.map((name, i) => ({
@@ -130,7 +133,7 @@ export function newTable(myName: string): Table {
       folded: false, allIn: false, acted: false, out: false,
     })),
     deck: [], board: [], stage: "showdown", dealer: 3, turn: 0, currentBet: 0, minRaise: 20,
-    sb: 10, bb: 20, log: [], handNo: 0, winners: [],
+    sb: 10, bb: 20, log: [], handNo: 0, winners: [], ...(v2 ? { v2: true } : {}),
   };
 }
 
@@ -157,7 +160,7 @@ export function startHand(prev: Table): Table {
   const t: Table = structuredClone(prev);
   for (const p of t.players) {
     p.out = p.chips <= 0;
-    Object.assign(p, { hole: [], bet: 0, total: 0, folded: p.out, allIn: false, acted: false, shown: false, showAfter: false });
+    Object.assign(p, { hole: [], bet: 0, total: 0, folded: p.out, allIn: false, acted: false, closed: false, shown: false, showAfter: false });
   }
   if (live(t).length < 2) return t;
   t.handNo += 1;
@@ -173,6 +176,7 @@ export function startHand(prev: Table): Table {
   put(t, t.players[bbSeat], t.bb);
   t.currentBet = t.bb;
   t.minRaise = t.bb;
+  t.lastFull = t.bb;
   for (let k = 0; k < 2; k += 1) for (const p of t.players) if (!p.out) p.hole.push(t.deck.pop() as Card);
   t.log = [`── ${t.handNo}번째 판 ── 딜러 ${t.players[t.dealer].name} · 블라인드 ${t.sb}/${t.bb}`];
   t.turn = nextSeat(t, bbSeat, canAct);
@@ -190,13 +194,15 @@ export function legal(t: Table) {
     canCheck: toCall === 0,
     minRaiseTo: Math.min(p.bet + p.chips, t.currentBet + t.minRaise),
     maxTo: p.bet + p.chips,
+    canRaise: !(t.v2 && p.closed), // 숏올인에 다시 레이즈할 수 없는 사람은 콜·폴드만
   };
 }
 
 export function act(prev: Table, action: Action): Table {
   const t: Table = structuredClone(prev);
   const p = t.players[t.turn];
-  const { toCall } = legal(t);
+  const { toCall, canRaise } = legal(t);
+  if (!canRaise && (action.type === "raise" || action.type === "allin")) action = { type: "call" }; // 레이즈 불가면 콜로 처리
   const say = (s: string) => t.log.push(`${p.name}: ${s}`);
   if (action.type === "fold") {
     p.folded = true;
@@ -211,9 +217,22 @@ export function act(prev: Table, action: Action): Table {
     const raiseBy = target - t.currentBet;
     put(t, p, target - p.bet);
     if (target > t.currentBet) {
-      if (raiseBy >= t.minRaise) t.minRaise = raiseBy;
-      t.currentBet = target;
-      for (const q of t.players) if (q !== p && canAct(q)) q.acted = false;
+      if (t.v2) {
+        // 정식 레이즈(또는 숏올인이 쌓여 정식 레이즈 크기가 됨)일 때만 이미 행동한 사람에게 레이즈 권한을 다시 준다
+        const full = raiseBy >= t.minRaise || target - (t.lastFull ?? 0) >= t.minRaise;
+        if (raiseBy >= t.minRaise) t.minRaise = raiseBy;
+        t.currentBet = target;
+        if (full) {
+          t.lastFull = target;
+          for (const q of t.players) if (q !== p && canAct(q)) { q.acted = false; q.closed = false; }
+        } else {
+          for (const q of t.players) if (q !== p && canAct(q) && q.acted) q.closed = true;
+        }
+      } else {
+        if (raiseBy >= t.minRaise) t.minRaise = raiseBy;
+        t.currentBet = target;
+        for (const q of t.players) if (q !== p && canAct(q)) q.acted = false;
+      }
       say(p.allIn ? `올인 ${target}` : `레이즈 ${target}`);
     } else {
       say(p.allIn ? `콜 (올인)` : "콜");
@@ -232,9 +251,10 @@ function advance(t: Table): Table {
     return t;
   }
   // 라운드 끝 → 다음 카드
-  for (const p of t.players) Object.assign(p, { bet: 0, acted: false });
+  for (const p of t.players) Object.assign(p, { bet: 0, acted: false, closed: false });
   t.currentBet = 0;
   t.minRaise = t.bb;
+  t.lastFull = 0;
   if (t.players.filter(canAct).length < 2) return runOut(t);
   return nextStreet(t);
 }
@@ -278,10 +298,13 @@ function finish(t: Table, everyoneFolded: boolean): Table {
     // 사이드팟: 낸 금액 단계별로 나눈다
     const levels = [...new Set(t.players.filter((p) => p.total > 0).map((p) => p.total))].sort((a, b) => a - b);
     let prevLevel = 0;
+    let carry = 0; // v2: 받을 사람이 없는 팟(폴드한 사람의 칩만 있는 구간)은 다음 팟에 합친다
     for (const level of levels) {
-      const potPart = t.players.reduce((s, p) => s + Math.max(0, Math.min(p.total, level) - prevLevel), 0);
+      const potPart = t.players.reduce((s, p) => s + Math.max(0, Math.min(p.total, level) - prevLevel), 0) + carry;
       const eligible = contenders.filter((p) => p.total >= level);
       prevLevel = level;
+      carry = 0;
+      if (t.v2 && potPart && eligible.length === 0) { carry = potPart; continue; }
       if (!potPart || eligible.length === 0) continue;
       let top: Player[] = [];
       for (const p of eligible) {
@@ -290,7 +313,15 @@ function finish(t: Table, everyoneFolded: boolean): Table {
         else if (c === 0) top.push(p);
       }
       const share = Math.floor(potPart / top.length);
-      top.forEach((p, i) => winnings.set(p.id, (winnings.get(p.id) ?? 0) + share + (i === 0 ? potPart - share * top.length : 0)));
+      const rest = potPart - share * top.length;
+      if (t.v2) {
+        // 남는 칩은 딜러 버튼 왼쪽 자리부터 한 칩씩
+        const n = t.players.length;
+        const ordered = [...top].sort((a, b) => ((a.id - t.dealer + n - 1) % n) - ((b.id - t.dealer + n - 1) % n));
+        ordered.forEach((p, i) => winnings.set(p.id, (winnings.get(p.id) ?? 0) + share + (i < rest ? 1 : 0)));
+      } else {
+        top.forEach((p, i) => winnings.set(p.id, (winnings.get(p.id) ?? 0) + share + (i === 0 ? rest : 0)));
+      }
     }
   }
   t.winners = [];
