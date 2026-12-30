@@ -7799,3 +7799,22 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdHoldBar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(248,113,113,.55); pointer-events: none; }
 .hdBar.labs button.holding .hdHoldBar { animation-name: hdHold; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes hdHold { from { width: 0; } to { width: 100%; } }
+/* 🧪 화면 크기 대응 + 감정표현 떠 있는 버튼 (12-31 회의 결과) */
+.hdFelt { position: relative; }
+.hdEmoteFab { position: absolute; right: -34px; bottom: -4px; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hdEmoteToggle { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: linear-gradient(180deg, #3a4052, #1c202d); box-shadow: 0 3px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2); font-size: 22px; line-height: 1; cursor: pointer; color: #fff; }
+.hdEmoteToggle em { font: 800 14px/1 system-ui, sans-serif; font-style: normal; color: var(--hd-dim); }
+.hdEmoteShade { position: fixed; inset: 0; z-index: -1; }
+.hdEmotePop2 { display: flex; gap: 6px; padding: 8px; border-radius: 14px; background: rgba(12,14,22,.94); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 6px 16px rgba(0,0,0,.55); max-width: 80vw; flex-wrap: wrap; justify-content: flex-end; }
+.hdEmotePop2 button { width: 44px; height: 44px; padding: 5px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); cursor: pointer; }
+.hdEmotePop2 button:disabled { opacity: .4; }
+.hdEmotePop2 svg { width: 100%; height: 100%; }
+/* 폭 400px 이하: 버튼 높이 44px · 간격 4px */
+@media (max-width: 400px) { .hdBar.labs { gap: 4px; } .hdBar.labs button { min-height: 44px; padding-left: 0; padding-right: 0; } }
+/* 높이 680px 이하: 쿼터·하프·풀은 세부로 넣고 1줄 */
+@media (max-height: 680px) { .hdBar.labs .quick { display: none; } .hdBar.labs button { min-height: 44px; } }
+/* 폴드 펼침(폭 600px 이상 · 가로세로비 4:5 이상): 7개 버튼 1줄 */
+@media (min-width: 600px) and (min-aspect-ratio: 4/5) {
+  .hdBar.labs { grid-template-columns: repeat(7, 1fr); }
+  .hdBar.labs .quick, .hdBar.labs .fold, .hdBar.labs .call, .hdBar.labs .detail, .hdBar.labs .allin { display: grid; grid-column: span 1; order: 0; }
+}

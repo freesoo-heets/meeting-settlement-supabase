@@ -196,6 +196,7 @@ export function HoldemTableView({
   const [ranksOpen, setRanksOpen] = useState(false); // 휴대폰: 족보표 펼치기
   const [panel, setPanel] = useState<null | "raise" | "allin">(null); // 🧪 레이즈 슬라이더 · 올인 확인 창
   const [raiseTo, setRaiseTo] = useState(0);
+  const [emoteOpen, setEmoteOpen] = useState(false); // 🧪 감정표현 떠 있는 버튼 펼침
   // 🧪 올인 길게 누르기(0.7초): 진행 게이지가 다 차면 실행, 중간에 떼거나 벗어나면 취소
   const HOLD_MS = 700;
   const [holding, setHolding] = useState(false);
@@ -563,6 +564,25 @@ export function HoldemTableView({
                 <span>{fmt(bottom.bet)}</span>
               </div>
             )}
+            {labs && onEmote && (
+              <div className="hdEmoteFab">
+                {emoteOpen && (
+                  <>
+                    <div className="hdEmoteShade" onClick={() => setEmoteOpen(false)} />
+                    <div className="hdEmotePop2" role="group" aria-label="감정표현">
+                      {EMOTES.map((item) => (
+                        <button key={item.kind} disabled={emoteReadyIn > 0} aria-label={item.label} title={item.label} onClick={() => { onEmote(item.kind); setEmoteOpen(false); }}>
+                          <EmoteIcon kind={item.kind} />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+                <button className="hdEmoteToggle" aria-label="감정표현" aria-expanded={emoteOpen} onClick={() => setEmoteOpen((v) => !v)}>
+                  {emoteReadyIn > 0 ? <em>{Math.ceil(emoteReadyIn / 1000)}</em> : "😊"}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* 아래 자리: 나 (관전이면 0번 자리) */}
@@ -721,7 +741,7 @@ export function HoldemTableView({
         </div>
         {notice}
         <p className="hdLastLine" aria-live="polite">{lastLine}</p>
-        {onEmote && (
+        {onEmote && !labs && (
           <div className="omokEmoteBar hdEmoteBar" role="group" aria-label="감정표현">
             {EMOTES.map((item) => (
               <button
@@ -748,10 +768,20 @@ export function HoldemTableView({
   );
 }
 
+const tagMe = (t: Table, labs: boolean) => { if (labs) t.players[0].member = "me"; return t; }; // 시험 연습판: 감정표현이 내 자리 위에 뜨도록
+
 // 🤖 연습판: 나 + 봇 3명 (연습용 칩 · 점수 · 티켓과 무관)
 export default function HoldemGame({ onClose, onBack, myName, labs = false }: { onClose: () => void; onBack?: () => void; myName: string; labs?: boolean }) {
-  const [table, setTable] = useState<Table>(() => newTable(myName, labs));
+  const [table, setTable] = useState<Table>(() => tagMe(newTable(myName, labs), labs));
   const [ready, setReady] = useState(false);
+  const [myEmotes, setMyEmotes] = useState<HoldemEmote[]>([]);
+  const [emoteAt, setEmoteAt] = useState(0);
+  const [emoteClock, setEmoteClock] = useState(0);
+  useEffect(() => {
+    if (!labs || emoteAt <= Date.now()) return;
+    const id = window.setInterval(() => setEmoteClock(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [labs, emoteAt]);
 
   // 봇 차례면 잠깐 생각한 뒤 행동
   useEffect(() => {
@@ -776,9 +806,19 @@ export default function HoldemGame({ onClose, onBack, myName, labs = false }: { 
       onClose={onClose}
       onBack={onBack}
       labs={labs}
+      emotes={labs ? myEmotes : undefined}
+      onEmote={labs ? (kind) => {
+        const now = Date.now();
+        if (now < emoteAt) return;
+        setEmoteAt(now + 3000); setEmoteClock(now);
+        const key = now;
+        setMyEmotes((l) => [...l, { key, kind, member: "me", name: myName }]);
+        window.setTimeout(() => setMyEmotes((l) => l.filter((e) => e.key !== key)), 2200);
+      } : undefined}
+      emoteReadyIn={labs ? Math.max(0, emoteAt - Math.max(emoteClock, 0)) : 0}
       idleBar={({ handOver, resultShown }) =>
         !handOver || !resultShown ? null : table.handNo > 0 && gameOver ? (
-          <button className="next" onClick={() => setTable(startHand(newTable(myName, labs)))}>
+          <button className="next" onClick={() => setTable(startHand(tagMe(newTable(myName, labs), labs)))}>
             {me.chips > 0 ? "모두 이겼어요 · 처음부터 다시" : "칩을 다 잃었어요 · 처음부터 다시"}
           </button>
         ) : (
