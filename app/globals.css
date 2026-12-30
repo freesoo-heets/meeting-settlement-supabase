@@ -7765,3 +7765,15 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdCard.back { box-shadow: inset 0 0 0 2px #7f1d1d, 0 3px 6px rgba(0,0,0,.5); }
 .hdCard.back::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,0) 45%); }
 .hdCard.lit { box-shadow: 0 0 0 2.5px var(--hd-gold), 0 0 16px rgba(245,196,81,.8), 0 3px 7px rgba(0,0,0,.5); }
+/* 🧪 레이즈 슬라이더 · 올인 확인 (시험 기능, 12-30) */
+.hdPanel { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, rgba(40,44,58,.96), rgba(12,14,22,.96)); border: 1px solid rgba(245,196,81,.35); box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+.hdPanelTop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.hdPanelTop b { font-size: 17px; color: var(--hd-gold); font-variant-numeric: tabular-nums; }
+.hdPanelTop span { font-size: 11.5px; color: var(--hd-dim); }
+.hdSlider { width: 100%; height: 34px; accent-color: #f5c451; touch-action: pan-y; }
+.hdPanelQuick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 4px 0 8px; }
+.hdPanelQuick button, .hdPanelBtns button { border: 1px solid rgba(255,255,255,.18); border-radius: 10px; padding: 9px 2px; font-size: 13px; font-weight: 700; color: var(--hd-ink); background: linear-gradient(180deg, #3a4052, #1c202d); cursor: pointer; }
+.hdPanelBtns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.hdPanelBtns button { padding: 12px 2px; font-size: 15px; }
+.hdPanelBtns button.ok { background: linear-gradient(180deg, #ffd978, #d99a1f); border: 0; color: #1c1405; }
+.hdPanelBtns button:disabled { opacity: .5; }

@@ -170,6 +170,7 @@ type ViewProps = {
   onEmote?: (kind: EmoteKind) => void;
   emoteReadyIn?: number;        // 다시 보낼 수 있을 때까지 남은 ms
   watchHoles?: Record<string, Card[]> | null; // 👀 관전자에게만: '관전자에게 보여주기' 를 켠 사람의 손패 (자리 번호 → 카드)
+  labs?: boolean;               // 🧪 시험 기능(레이즈 슬라이더·올인 확인): /holdem-test 에서만 켬
 };
 
 export type HoldemEmote = { key: number; kind: EmoteKind; member: string; name: string };
@@ -186,13 +187,15 @@ function EmotePop({ emote, watcher }: { emote: HoldemEmote; watcher?: boolean })
 // 테이블 화면 (연습판 · 온라인 공용)
 export function HoldemTableView({
   table, meIndex, myHole, onAct, busy, deadline, title, subtitle, headerExtra, idleBar, notice, onReady, onClose, onBack,
-  emotes = [], onEmote, emoteReadyIn = 0, watchHoles = null,
+  emotes = [], onEmote, emoteReadyIn = 0, watchHoles = null, labs = false,
 }: ViewProps) {
   // 감정표현: 앉은 사람은 그 자리 위에, 관전자는 테이블 가운데에
   const emoteAt = (member?: string) => (member ? emotes.filter((e) => e.member === member) : []);
   const watcherEmotes = emotes.filter((e) => !table.players.some((p) => !p.empty && p.member === e.member));
   useGameViewport();
   const [ranksOpen, setRanksOpen] = useState(false); // 휴대폰: 족보표 펼치기
+  const [panel, setPanel] = useState<null | "raise" | "allin">(null); // 🧪 레이즈 슬라이더 · 올인 확인 창
+  const [raiseTo, setRaiseTo] = useState(0);
   const n = table.players.length;
   const base = meIndex >= 0 ? meIndex : 0;
   const seated = meIndex >= 0;
@@ -396,6 +399,9 @@ export function HoldemTableView({
     <em className={`hdCost ${lose ? "lose" : ""}`}>{amount === 0 ? "0" : `${lose ? "−" : "+"}${fmt(amount)}`}</em>
   );
   const raiseDisabled = !info || info.minRaiseTo >= info.maxTo;
+  useEffect(() => { if (!myTurn) setPanel(null); }, [myTurn]);
+  const openRaise = () => { if (!info) return; setRaiseTo(sized(0.5)); setPanel("raise"); };
+  const confirmRaise = () => { setPanel(null); raise(raiseTo); };
 
   const bottom = table.players[base];
   const bottomWin = isWin(base);
@@ -558,8 +564,51 @@ export function HoldemTableView({
         </div>
 
         {/* 행동 버튼: 위에 거는 금액(+) · 폴드면 잃는 금액(−) */}
+        {labs && myTurn && info && me && panel && (
+          <div className="hdPanel">
+            {panel === "raise" ? (
+              <>
+                <div className="hdPanelTop">
+                  <b>{raiseTo >= info.maxTo ? "올인" : "레이즈"} {fmt(raiseTo)}</b>
+                  <span>내가 더 내는 칩 +{fmt(raiseTo - me.bet)}</span>
+                </div>
+                <input className="hdSlider" type="range" min={info.minRaiseTo} max={info.maxTo} step={10} value={Math.min(info.maxTo, Math.max(info.minRaiseTo, raiseTo))} onChange={(e) => setRaiseTo(Number(e.target.value))} aria-label="레이즈 금액" />
+                <div className="hdPanelQuick">
+                  <button onClick={() => setRaiseTo(Math.max(info.minRaiseTo, raiseTo - table.bb))}>−BB</button>
+                  <button onClick={() => setRaiseTo(sized(0.5))}>½팟</button>
+                  <button onClick={() => setRaiseTo(sized(0.75))}>¾팟</button>
+                  <button onClick={() => setRaiseTo(sized(1))}>팟</button>
+                  <button onClick={() => setRaiseTo(Math.min(info.maxTo, raiseTo + table.bb))}>+BB</button>
+                </div>
+              </>
+            ) : (
+              <div className="hdPanelTop"><b>올인 {fmt(me.chips)}</b><span>남은 칩을 전부 겁니다. 되돌릴 수 없어요.</span></div>
+            )}
+            <div className="hdPanelBtns">
+              <button onClick={() => setPanel(null)}>취소</button>
+              <button className="ok" disabled={busy} onClick={() => { if (panel === "raise") confirmRaise(); else { setPanel(null); send({ type: "allin" }); } }}>
+                {panel === "raise" ? "확정" : "올인 확정"}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="hdBar">
-          {myTurn && info && me ? (
+          {labs && myTurn && info && me ? (
+            <>
+              <button className="fold" disabled={busy} onClick={() => send({ type: "fold" })}>
+                {cost(me.total, true)}폴드
+              </button>
+              <button className="call" disabled={busy} onClick={() => send({ type: info.canCheck ? "check" : "call" })}>
+                {cost(info.canCheck ? 0 : Math.min(info.toCall, me.chips))}{info.canCheck ? "체크" : "콜"}
+              </button>
+              <button disabled={busy || raiseDisabled} onClick={openRaise}>
+                {cost(raiseDisabled ? 0 : info.minRaiseTo - me.bet)}레이즈
+              </button>
+              <button className="allin" disabled={busy} onClick={() => setPanel("allin")}>
+                {cost(me.chips)}올인
+              </button>
+            </>
+          ) : myTurn && info && me ? (
             <>
               <button className="fold" disabled={busy} onClick={() => send({ type: "fold" })}>
                 {cost(me.total, true)}폴드
@@ -629,7 +678,7 @@ export function HoldemTableView({
 }
 
 // 🤖 연습판: 나 + 봇 3명 (연습용 칩 · 점수 · 티켓과 무관)
-export default function HoldemGame({ onClose, onBack, myName }: { onClose: () => void; onBack?: () => void; myName: string }) {
+export default function HoldemGame({ onClose, onBack, myName, labs = false }: { onClose: () => void; onBack?: () => void; myName: string; labs?: boolean }) {
   const [table, setTable] = useState<Table>(() => newTable(myName));
   const [ready, setReady] = useState(false);
 
@@ -655,6 +704,7 @@ export default function HoldemGame({ onClose, onBack, myName }: { onClose: () =>
       onReady={setReady}
       onClose={onClose}
       onBack={onBack}
+      labs={labs}
       idleBar={({ handOver, resultShown }) =>
         !handOver || !resultShown ? null : table.handNo > 0 && gameOver ? (
           <button className="next" onClick={() => setTable(startHand(newTable(myName)))}>
