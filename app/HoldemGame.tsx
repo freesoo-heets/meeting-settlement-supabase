@@ -196,6 +196,12 @@ export function HoldemTableView({
   const [ranksOpen, setRanksOpen] = useState(false); // 휴대폰: 족보표 펼치기
   const [panel, setPanel] = useState<null | "raise" | "allin">(null); // 🧪 레이즈 슬라이더 · 올인 확인 창
   const [raiseTo, setRaiseTo] = useState(0);
+  // 🧪 올인 길게 누르기(0.7초): 진행 게이지가 다 차면 실행, 중간에 떼거나 벗어나면 취소
+  const HOLD_MS = 700;
+  const [holding, setHolding] = useState(false);
+  const holdTimer = useRef<number | null>(null);
+  const holdCancel = () => { if (holdTimer.current) window.clearTimeout(holdTimer.current); holdTimer.current = null; setHolding(false); };
+  useEffect(() => () => { if (holdTimer.current) window.clearTimeout(holdTimer.current); }, []);
   const n = table.players.length;
   const base = meIndex >= 0 ? meIndex : 0;
   const seated = meIndex >= 0;
@@ -409,7 +415,12 @@ export function HoldemTableView({
     <em className={`hdCost ${lose ? "lose" : ""}`}>{amount === 0 ? "0" : `${lose ? "−" : "+"}${fmt(amount)}`}</em>
   );
   const raiseDisabled = !info || info.minRaiseTo >= info.maxTo || !info.canRaise;
-  useEffect(() => { if (!myTurn) setPanel(null); }, [myTurn]);
+  useEffect(() => { if (!myTurn) { setPanel(null); holdCancel(); } }, [myTurn]); // eslint-disable-line react-hooks/exhaustive-deps
+  const holdAllIn = () => {
+    if (busy || !info?.canRaise) return;
+    setHolding(true);
+    holdTimer.current = window.setTimeout(() => { holdTimer.current = null; setHolding(false); send({ type: "allin" }); }, HOLD_MS);
+  };
 
   // 🧪 상대 행동 말풍선: 새로 생긴 기록 줄에서 읽어 잠깐 자리 위에 띄운다
   const [bubbles, setBubbles] = useState<Record<number, { text: string; kind: string; key: number }>>({});
@@ -636,7 +647,7 @@ export function HoldemTableView({
             </div>
           </div>
         )}
-        <div className="hdBar">
+        <div className={`hdBar ${labs && myTurn ? "labs" : ""}`}>
           {labs && myTurn && info && me ? (
             <>
               <button className="fold" disabled={busy} onClick={() => send({ type: "fold" })}>
@@ -645,11 +656,27 @@ export function HoldemTableView({
               <button className="call" disabled={busy} onClick={() => send({ type: info.canCheck ? "check" : "call" })}>
                 {cost(info.canCheck ? 0 : Math.min(info.toCall, me.chips))}{info.canCheck ? "체크" : "콜"}
               </button>
-              <button disabled={busy || raiseDisabled} onClick={openRaise}>
-                {cost(raiseDisabled ? 0 : info.minRaiseTo - me.bet)}레이즈
+              <button className="quick" disabled={busy || raiseDisabled} onClick={() => raise(sized(0.25))}>
+                {cost(raiseDisabled ? 0 : sized(0.25) - me.bet)}쿼터
               </button>
-              <button className="allin" disabled={busy || !info.canRaise} onClick={() => setPanel("allin")}>
-                {cost(me.chips)}올인
+              <button className="quick" disabled={busy || raiseDisabled} onClick={() => raise(sized(0.5))}>
+                {cost(raiseDisabled ? 0 : sized(0.5) - me.bet)}하프
+              </button>
+              <button className="quick" disabled={busy || raiseDisabled} onClick={() => raise(sized(1))}>
+                {cost(raiseDisabled ? 0 : sized(1) - me.bet)}풀
+              </button>
+              <button className="detail" disabled={busy || raiseDisabled} onClick={openRaise}>세부</button>
+              <button
+                className={`allin hold ${holding ? "holding" : ""}`}
+                disabled={busy || !info.canRaise}
+                onPointerDown={(e) => { e.preventDefault(); holdAllIn(); }}
+                onPointerUp={holdCancel}
+                onPointerLeave={holdCancel}
+                onPointerCancel={holdCancel}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                <i className="hdHoldBar" style={{ animationDuration: `${HOLD_MS}ms` }} />
+                {cost(me.chips)}{holding ? "누르는 중…" : "꾹 눌러 올인"}
               </button>
             </>
           ) : myTurn && info && me ? (

@@ -7789,3 +7789,13 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdFly i { position: absolute; left: -9px; top: -4px; width: 18px; height: 8px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #f8f5ec 0 24deg, #c81e2b 24deg 60deg); border: 1px solid rgba(0,0,0,.6); box-shadow: 0 1px 0 rgba(0,0,0,.7); opacity: 0; animation: hdFlyChip .75s cubic-bezier(.3,.7,.3,1) both; }
 .hdFly i:nth-child(2) { animation-delay: .07s; } .hdFly i:nth-child(3) { animation-delay: .14s; } .hdFly i:nth-child(4) { animation-delay: .21s; } .hdFly i:nth-child(5) { animation-delay: .28s; }
 @keyframes hdFlyChip { 0% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1.1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(0, 0) scale(.8); } }
+/* 🧪 베팅 줄 2단: 윗줄 쿼터·하프·풀 원터치, 아랫줄 폴드·콜·세부·올인(0.7초 길게 누르기) */
+.hdBar.labs { grid-auto-flow: row; grid-template-columns: repeat(12, 1fr); grid-auto-columns: auto; gap: 6px; height: auto; }
+.hdBar.labs .quick { grid-column: span 4; }
+.hdBar.labs .fold, .hdBar.labs .call, .hdBar.labs .detail, .hdBar.labs .allin { grid-column: span 3; }
+.hdBar.labs .quick { order: 1; } .hdBar.labs .fold, .hdBar.labs .call, .hdBar.labs .detail, .hdBar.labs .allin { order: 2; }
+.hdBar.labs button { min-height: 46px; }
+.hdBar.labs button.hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-size: 12.5px; }
+.hdHoldBar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(248,113,113,.55); pointer-events: none; }
+.hdBar.labs button.holding .hdHoldBar { animation-name: hdHold; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes hdHold { from { width: 0; } to { width: 100%; } }
