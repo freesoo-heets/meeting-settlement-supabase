@@ -238,24 +238,33 @@ export function HoldemTableView({
   }, [dealt, dealTotal, myPeek, peekNeeded]);
   const dealtTo = (id: number) => dealOrder.slice(0, dealt).filter((x) => x === id).length;
   const dealDone = dealt >= dealTotal && (dealTotal === 0 || !peekNeeded || myPeek >= 2);
+  const handOver = table.stage === "showdown";
+  const contested = handOver && table.handNo > 0 && table.players.filter((p) => !p.out && !p.folded).length > 1;
+  const showdownSeats = table.players.filter((p) => p.id !== meIndex && !p.out && !p.folded && p.hole.length > 0).map((p) => p.id);
+  // 🧪 올인 쇼다운: 더 걸 수 없는데 공용 카드가 남아 있으면, 상대 패부터 열고 나머지 카드를 한 장씩 깐다
+  const [allInShow, setAllInShow] = useState(false);
+  useEffect(() => {
+    if (!labs) return;
+    if (table.stage !== "showdown") setAllInShow(false);
+    else if (table.handNo > 0 && contested && boardShown < table.board.length) setAllInShow(true);
+  }, [table.stage, table.handNo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allInHold = labs && allInShow && revealed < showdownSeats.length; // 상대 패가 다 열리기 전엔 카드를 더 깔지 않는다
   useEffect(() => {
     if (boardShown >= table.board.length) return;
+    if (allInHold) return;
     // 플랍 첫 장 0.7초, 플랍 나머지 0.45초씩, 턴 · 리버는 1.4초 뜸
     const delay = boardShown === 0 ? 700 : boardShown < 3 ? 450 : 1400;
     const timer = window.setTimeout(() => setBoardShown((k) => k + 1), delay);
     return () => window.clearTimeout(timer);
-  }, [boardShown, table.board.length]);
+  }, [boardShown, table.board.length, allInHold]);
   const boardReady = boardShown >= table.board.length;
-  const handOver = table.stage === "showdown";
-  const contested = handOver && table.handNo > 0 && table.players.filter((p) => !p.out && !p.folded).length > 1;
-  const showdownSeats = table.players.filter((p) => p.id !== meIndex && !p.out && !p.folded && p.hole.length > 0).map((p) => p.id);
   useEffect(() => {
     if (table.stage !== "showdown") return;
     if (!contested) {
       setRevealDone(true);
       return;
     }
-    if (!boardReady) {
+    if (!boardReady && !(labs && allInShow)) {
       setRevealDone(false);
       return;
     }
@@ -266,7 +275,7 @@ export function HoldemTableView({
     }
     const timer = window.setTimeout(() => setRevealDone(true), 700);
     return () => window.clearTimeout(timer);
-  }, [table.stage, contested, boardReady, revealed, showdownSeats.length]);
+  }, [table.stage, contested, boardReady, revealed, showdownSeats.length, allInShow]); // eslint-disable-line react-hooks/exhaustive-deps
   const isRevealed = (id: number) => handOver && showdownSeats.indexOf(id) > -1 && showdownSeats.indexOf(id) < revealed; // 판이 끝났을 때만 (새 판 첫 화면에 지난 판 공개 상태가 남아 보이지 않게)
   const wonAmount = (id: number) => table.winners.find((w) => w.id === id)?.amount ?? 0;
   // 결과(승자 · 칩)는 모두 공개된 뒤에만. 모두 폴드한 판은 바로
@@ -324,6 +333,7 @@ export function HoldemTableView({
     const p = table.players[id];
     const cards = cardsOf(id);
     if (!handOver || !contested || p.folded || p.out || cards.length < 2 || cards[0].r === 0 || table.board.length < 5) return "";
+    if (labs && !boardReady) return "";
     if (id !== meIndex && !isRevealed(id) && !resultShown) return "";
     return HAND_NAME[bestHand([...cards, ...table.board]).score[0]];
   };
@@ -379,7 +389,7 @@ export function HoldemTableView({
   useEffect(() => {
     if (myTurn && secondsLeft !== null && secondsLeft > 0 && secondsLeft <= 5) sfx(sndHurry);
   }, [secondsLeft]); // eslint-disable-line react-hooks/exhaustive-deps
-  const suspense = handOver && !revealDone && contested && boardReady;
+  const suspense = handOver && !revealDone && contested && (boardReady || (labs && allInShow));
   useEffect(() => {
     if (suspense) sfx(sndShowdown);
   }, [suspense]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -471,7 +481,7 @@ export function HoldemTableView({
                 </div>
               </div>
               <div className="hdCenterNote">
-                {handOver && !revealDone && contested && boardReady ? (
+                {handOver && !revealDone && contested && (boardReady || (labs && allInShow)) ? (
                   <span className="hdSuspense">SHOWDOWN</span>
                 ) : resultShown && table.winners.length > 0 ? (
                   <span className="hdWinner">
