@@ -158,6 +158,7 @@ function put(t: Table, p: Player, amount: number) {
 
 export function startHand(prev: Table): Table {
   const t: Table = structuredClone(prev);
+  t.v2 = true; // 개선 규칙은 새 판이 시작될 때 켠다 (판 도중에 규칙이 바뀌지 않게)
   for (const p of t.players) {
     p.out = p.chips <= 0;
     Object.assign(p, { hole: [], bet: 0, total: 0, folded: p.out, allIn: false, acted: false, closed: false, shown: false, showAfter: false });

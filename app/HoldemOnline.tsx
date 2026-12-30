@@ -12,7 +12,9 @@ import { useGameViewport } from "./useGameViewport";
 import { HoldemTableView, type HoldemEmote } from "./HoldemGame";
 import TicketBuy from "./TicketBuy";
 import { holdemTableLabel, holdemTableNumbers } from "../lib/holdemNo";
-import { EMOTE_COOLDOWN_MS, EMOTE_SHOW_MS, isEmoteKind, type EmoteKind } from "./OmokEmotes";
+import { EMOTE_COOLDOWN_MS, EMOTE_SHOW_MS, type EmoteKind } from "./OmokEmotes";
+import { EMOTES2 } from "./EmotesV2";
+const isHoldemEmote = (v: unknown): v is EmoteKind => EMOTES2.some((e) => e.kind === v);
 
 // 안내 문구는 잠깐 보였다가 사라진다
 function useAutoClear(value: string, clear: (v: string) => void, ms: number) {
@@ -457,7 +459,7 @@ function HoldemRoom({
       .on("broadcast", { event: "sync" }, () => loadRef.current())
       .on("broadcast", { event: "emote" }, ({ payload }) => {
         const data = payload as { kind?: unknown; member?: unknown; name?: unknown };
-        if (!isEmoteKind(data.kind) || typeof data.member !== "string") return;
+        if (!isHoldemEmote(data.kind) || typeof data.member !== "string") return;
         showEmote({ kind: data.kind, member: data.member, name: String(data.name ?? "").slice(0, 10) });
       })
       .on("presence", { event: "sync" }, () => {
@@ -832,6 +834,7 @@ function HoldemRoom({
   return (
     <>
     <HoldemTableView
+      labs
       table={view}
       meIndex={meIndex}
       myHole={hole && hole.handNo === handNo ? hole.cards : null}

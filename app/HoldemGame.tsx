@@ -772,7 +772,7 @@ export function HoldemTableView({
 const tagMe = (t: Table, labs: boolean) => { if (labs) t.players[0].member = "me"; return t; }; // 시험 연습판: 감정표현이 내 자리 위에 뜨도록
 
 // 🤖 연습판: 나 + 봇 3명 (연습용 칩 · 점수 · 티켓과 무관)
-export default function HoldemGame({ onClose, onBack, myName, labs = false }: { onClose: () => void; onBack?: () => void; myName: string; labs?: boolean }) {
+export default function HoldemGame({ onClose, onBack, myName, labs = true }: { onClose: () => void; onBack?: () => void; myName: string; labs?: boolean }) {
   const [table, setTable] = useState<Table>(() => tagMe(newTable(myName, labs), labs));
   const [ready, setReady] = useState(false);
   const [myEmotes, setMyEmotes] = useState<HoldemEmote[]>([]);
