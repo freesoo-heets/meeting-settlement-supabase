@@ -400,6 +400,31 @@ export function HoldemTableView({
   );
   const raiseDisabled = !info || info.minRaiseTo >= info.maxTo || !info.canRaise;
   useEffect(() => { if (!myTurn) setPanel(null); }, [myTurn]);
+
+  // 🧪 상대 행동 말풍선: 새로 생긴 기록 줄에서 읽어 잠깐 자리 위에 띄운다
+  const [bubbles, setBubbles] = useState<Record<number, { text: string; kind: string; key: number }>>({});
+  const bubbleLog = useRef<{ hand: number; len: number } | null>(null);
+  useEffect(() => {
+    if (!labs) return;
+    const prev = bubbleLog.current;
+    bubbleLog.current = { hand: table.handNo, len: table.log.length };
+    if (!prev || prev.hand !== table.handNo) return;
+    const fresh = table.log.slice(prev.len);
+    const next: Record<number, { text: string; kind: string; key: number }> = {};
+    fresh.forEach((line, k) => {
+      const m = line.match(/^(.+?): (폴드|체크|콜|레이즈|올인)(?: (\d+))?/);
+      if (!m) return;
+      const pl = table.players.find((q) => q.name === m[1]);
+      if (!pl) return;
+      const kind = m[2] === "레이즈" ? "raise" : m[2] === "올인" ? "allin" : m[2] === "폴드" ? "fold" : "call";
+      next[pl.id] = { text: m[3] ? `${m[2]} ${m[3]}` : m[2], kind, key: Date.now() + k };
+    });
+    if (!Object.keys(next).length) return;
+    setBubbles((b) => ({ ...b, ...next }));
+    const keys = Object.values(next).map((v) => v.key);
+    window.setTimeout(() => setBubbles((b) => Object.fromEntries(Object.entries(b).filter(([, v]) => !keys.includes(v.key)))), 1900);
+  }, [table.log, table.handNo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const bubbleOf = (id: number) => (labs && bubbles[id] ? <span key={bubbles[id].key} className={`hdBubble ${bubbles[id].kind}`}>{bubbles[id].text}</span> : null);
   const openRaise = () => { if (!info) return; setRaiseTo(sized(0.5)); setPanel("raise"); };
   const confirmRaise = () => { setPanel(null); raise(raiseTo); };
 
@@ -476,6 +501,8 @@ export function HoldemTableView({
               return (
                 <div key={p.id} className={`hdSeat ${pos} ${turn ? "turn" : ""} ${p.folded || p.out ? "folded" : ""} ${win ? "win" : ""} ${lost ? "lost" : ""}`}>
                   {emoteAt(p.member).map((e) => <EmotePop key={e.key} emote={e} />)}
+                  {bubbleOf(p.id)}
+                  {labs && win && <span key={table.handNo} className="hdFly" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
                   <div className="hdTags">
                     {win && <span className="hdWinTag">👑 WIN +{fmt(wonAmount(p.id))}</span>}
                     {made && <span className={`hdMade ${win ? "win" : ""}`}>{made}</span>}
@@ -525,6 +552,8 @@ export function HoldemTableView({
           ) : (
             <div className={`hdMe ${table.turn === base && !handOver && dealDone ? "turn" : ""} ${bottomWin ? "win" : ""} ${resultShown && contested && !bottomWin && !bottom.folded && !bottom.out ? "lost" : ""}`}>
               {emoteAt(bottom.member).map((e) => <EmotePop key={e.key} emote={e} />)}
+              {bubbleOf(base)}
+              {labs && bottomWin && <span key={table.handNo} className="hdFly" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
               <div className="hdTags me">
                 {bottomWin && <span className="hdWinTag">👑 WIN +{fmt(wonAmount(base))}</span>}
                 {madeOf(base) && resultShown && <span className={`hdMade ${bottomWin ? "win" : ""}`}>{madeOf(base)}</span>}
@@ -564,6 +593,11 @@ export function HoldemTableView({
         </div>
 
         {/* 행동 버튼: 위에 거는 금액(+) · 폴드면 잃는 금액(−) */}
+        {labs && myTurn && info && me && !panel && (
+          <div className="hdYourTurn">
+            🔔 내 차례{secondsLeft !== null ? ` · ${secondsLeft}초` : ""}{info.toCall > 0 ? ` · 콜 ${fmt(Math.min(info.toCall, me.chips))}` : " · 체크 가능"}
+          </div>
+        )}
         {labs && myTurn && info && me && panel && (
           <div className="hdPanel">
             {panel === "raise" ? (

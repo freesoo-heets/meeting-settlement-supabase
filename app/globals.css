@@ -7777,3 +7777,16 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdPanelBtns button { padding: 12px 2px; font-size: 15px; }
 .hdPanelBtns button.ok { background: linear-gradient(180deg, #ffd978, #d99a1f); border: 0; color: #1c1405; }
 .hdPanelBtns button:disabled { opacity: .5; }
+/* 🧪 연출: 상대 행동 말풍선 · 내 차례 배너 · 승자 칩 날아오기 (12-30) */
+.hdSeat, .hdMe { position: relative; }
+.hdBubble { position: absolute; left: 50%; top: -6px; transform: translate(-50%, -100%); z-index: 9; padding: 4px 11px; border-radius: 12px; font: 800 12.5px/1.1 system-ui, sans-serif; white-space: nowrap; color: #14161f; background: #f4f1e6; box-shadow: 0 3px 8px rgba(0,0,0,.5); animation: hdBubble 1.9s ease-out both; pointer-events: none; }
+.hdBubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.hdBubble.raise { background: #ffd978; } .hdBubble.allin { background: #ff8a7a; } .hdBubble.fold { background: #b8bdc9; color: #3a3f4d; } .hdBubble.call { background: #bfe8cf; }
+@keyframes hdBubble { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.8); } 12% { opacity: 1; transform: translate(-50%, -100%) scale(1.05); } 20% { transform: translate(-50%, -100%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -115%); } }
+.hdYourTurn { margin-top: 10px; padding: 7px 12px; border-radius: 12px; text-align: center; font: 800 13.5px/1.2 system-ui, sans-serif; color: #1c1405; background: linear-gradient(180deg, #ffd978, #e8a92a); animation: hdTurnPulse 1.2s ease-in-out infinite alternate; }
+@keyframes hdTurnPulse { from { box-shadow: 0 0 6px rgba(245,196,81,.35); } to { box-shadow: 0 0 20px rgba(245,196,81,.8); } }
+.hdFly { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 8; pointer-events: none; --fx: 0px; --fy: 0px; }
+.hdSeat.top .hdFly { --fy: 130px; } .hdSeat.left .hdFly { --fx: 140px; --fy: 20px; } .hdSeat.right .hdFly { --fx: -140px; --fy: 20px; } .hdSeat.low .hdFly { --fy: -30px; } .hdSeat.high .hdFly { --fy: 60px; } .hdMe .hdFly { --fy: -190px; }
+.hdFly i { position: absolute; left: -9px; top: -4px; width: 18px; height: 8px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #f8f5ec 0 24deg, #c81e2b 24deg 60deg); border: 1px solid rgba(0,0,0,.6); box-shadow: 0 1px 0 rgba(0,0,0,.7); opacity: 0; animation: hdFlyChip .75s cubic-bezier(.3,.7,.3,1) both; }
+.hdFly i:nth-child(2) { animation-delay: .07s; } .hdFly i:nth-child(3) { animation-delay: .14s; } .hdFly i:nth-child(4) { animation-delay: .21s; } .hdFly i:nth-child(5) { animation-delay: .28s; }
+@keyframes hdFlyChip { 0% { opacity: 1; transform: translate(var(--fx), var(--fy)) scale(1.1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(0, 0) scale(.8); } }
