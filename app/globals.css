@@ -7037,8 +7037,8 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdNotice { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .hdNotice:empty { display: none; }
 .hdNotice .omokMessage { margin: 0; font-size: 12.5px; padding: 6px 10px; }
-.hdInvite { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
-.hdModal .hdInvite .smallButton { font-size: 12.5px; padding: 6px 12px; }
+.hdInviteBtn:disabled { opacity: .4; cursor: default; }
+.hdWatchCount { display: none; }
 
 /* 홀덤 로비 */
 .hdLobby { display: flex; flex-direction: column; gap: 12px; }
@@ -7314,7 +7314,6 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .hdNotice { position: relative; }
 .hdToasts { position: absolute; top: 100%; left: 0; right: 0; z-index: 6; display: flex; flex-direction: column; gap: 4px; margin-top: 4px; pointer-events: none; }
 .hdToasts:empty { display: none; }
-.hdInviteSlot.off { visibility: hidden; }
 
 /* 🎫 홀덤: 이용 시간 연장 실패 알림 */
 .hdPassAlert { pointer-events: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px 8px 12px; border-radius: 12px; background: #141a2e; border: 1px solid rgba(245, 196, 81, .5); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
@@ -7874,15 +7873,14 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdModal .hdFelt { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; container-type: size; }
   .hdRail { width: max(190px, min(100cqw - 60px, (100cqh - 150px) * 0.75)); }
 }
-/* 📱 좁거나 낮은 화면: 충전·나가기·초대 버튼은 '메뉴'로 접어 테이블과 베팅 버튼 자리를 확보 (12-31) */
+/* 📱 좁거나 낮은 화면: 충전·나가기 버튼은 '메뉴'로 접어 테이블과 베팅 버튼 자리를 확보 (12-31) */
 .hdMoreToggle { display: none; }
 .hdMore { display: contents; }
 @media (max-width: 520px), (max-height: 640px) {
   .hdMoreToggle { display: block; margin: 0 auto; font-size: 12px; padding: 4px 12px; }
   .hdMore { display: none; }
-  .hdNotice.menuOpen .hdMore { display: flex; flex-direction: column; gap: 8px; position: fixed; left: 10px; right: 10px; bottom: 14px; z-index: 60; padding: 12px; border-radius: 16px; background: rgba(12,16,30,.98); border: 1px solid rgba(148,163,184,.35); box-shadow: 0 10px 30px rgba(0,0,0,.7); }
+  .hdNotice.menuOpen .hdMore { display: flex; flex-direction: column; gap: 8px; position: fixed; left: 10px; right: 10px; bottom: 72px; z-index: 60; padding: 12px; border-radius: 16px; background: rgba(12,16,30,.98); border: 1px solid rgba(148,163,184,.35); box-shadow: 0 10px 30px rgba(0,0,0,.7); }
   .hdNotice.menuOpen .hdMoreToggle { position: relative; z-index: 61; }
-  .hdNotice.menuOpen .hdInviteSlot.off { display: none; }
 }
 /* 📱 좁은 화면 테이블: 세로로 긴 모양 대신 높이에 맞춘 둥근 모양 → 폭을 더 써서 자리 이름판이 겹치지 않게 (12-31) */
 @media (max-width: 520px) {

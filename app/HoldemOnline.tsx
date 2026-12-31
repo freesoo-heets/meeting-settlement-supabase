@@ -667,7 +667,7 @@ function HoldemRoom({
   const watchChip = watchers.length > 0 ? (
     <span className="hdWatchWrap">
       <button className="hdWatch" onClick={() => setShowWatch((v) => !v)} title="관전 중인 사람" aria-expanded={showWatch}>
-        👀 {watchers[0].name}{watchers.length > 1 ? ` 외 ${watchers.length - 1}` : ""}
+        👀 <span className="hdWatchName">{watchers[0].name}{watchers.length > 1 ? ` 외 ${watchers.length - 1}` : ""}</span><span className="hdWatchCount">{watchers.length}</span>
       </button>
       {showWatch && (
         <span className="hdWatchList" role="list">
@@ -683,13 +683,17 @@ function HoldemRoom({
   const autoOpen = !!me && showdownOpen(view) && !me.folded && !me.out; // 쇼다운에서 어차피 공개됨
   const canShowNow = hadCards && view.stage === "showdown" && !me?.shown && !me?.showAfter && !autoOpen;
 
-  const inviteButtons = (
-    <span className="hdInvite">
-      <button className="smallButton inviteButton" disabled={busy} onClick={() => void run({ action: "invite" }, () => setInfo("📣 카톡방에 초대 메시지를 보냈어요. (봇이 몇 초 안에 올립니다)"))}>
-        📣 카톡방에 초대
-      </button>
-      <button className="smallButton ghost" onClick={() => void copyInviteLink("holdem", tableId).then(setInfo)}>🔗 링크 복사</button>
-    </span>
+  // 📣 카톡방에 초대: 위쪽 음량 버튼 옆 아이콘 (자리가 다 찼거나 닫히면 흐리게 · 없애면 옆 버튼이 밀린다)
+  const inviteButton = (
+    <button
+      className="hdIconBtn hdInviteBtn"
+      disabled={busy || closed || full}
+      aria-label="카톡방에 초대"
+      title={full ? "자리가 다 찼어요" : "카톡방에 초대"}
+      onClick={() => void run({ action: "invite" }, () => setInfo("📣 카톡방에 초대 메시지를 보냈어요. (봇이 몇 초 안에 올립니다)"))}
+    >
+      📣
+    </button>
   );
 
   // 내 차례가 아닐 때 버튼 줄
@@ -737,6 +741,8 @@ function HoldemRoom({
           <button
             className="smallButton rebuy"
             disabled={busy || rebuyBusy || (myChips >= BUY_IN && !me.rebuyQueued)}
+            aria-label={me.rebuyQueued ? "충전 예약 취소" : "충전"}
+            title={myChips >= BUY_IN && !me.rebuyQueued ? `칩이 ${fmt(BUY_IN)}개보다 적을 때 충전할 수 있어요` : me.rebuyQueued ? "충전 예약 취소" : `충전 +${fmt(BUY_IN - myChips)}`}
             onClick={() => {
               if (me.rebuyQueued) {
                 void run({ action: "rebuyCancel" }, () => setInfo("💎 충전 예약을 취소했어요."));
@@ -751,7 +757,7 @@ function HoldemRoom({
               void run({ action: "rebuy" }, () => setInfo(inPlay ? `💎 충전 예약 · 이번 판이 끝난 뒤 칩이 ${fmt(BUY_IN)}개보다 적으면 모자란 만큼만 채워요.` : "💎 충전을 신청했어요. 봇이 점수를 확인하면 칩이 들어옵니다."));
             }}
           >
-            {rebuyBusy ? "충전 확인 중…" : me.rebuyQueued ? "💎 충전 예약 취소" : myChips >= BUY_IN ? "💎 충전" : `💎 충전 +${fmt(BUY_IN - myChips)}`}
+            {rebuyBusy ? "💎 확인 중…" : me.rebuyQueued ? "💎 예약 취소" : "💎"}
           </button>
           <button
             className={`smallButton ${me.standAfter ? "" : "ghost"}`}
@@ -774,10 +780,11 @@ function HoldemRoom({
           <button
             className={`smallButton ${me.showWatchers ? "watchOn" : "ghost"}`}
             disabled={busy}
+            aria-pressed={!!me.showWatchers}
             title="관전 중인 사람에게만 내 카드를 보여줍니다. 같은 테이블 플레이어에게는 보이지 않아요."
             onClick={() => void run({ action: "watchShow" }, () => setInfo(me.showWatchers ? "👀 관전자에게 카드 보여주기를 껐어요." : "👀 관전자에게 내 카드를 보여줘요. (다른 플레이어에게는 안 보여요)"))}
           >
-            {me.showWatchers ? "👀 관전 공개 중" : "👀 관전자에게 보여주기"}
+            👀 관전공개
           </button>
           <button
             className="smallButton ghost stand"
@@ -788,7 +795,7 @@ function HoldemRoom({
               void run({ action: "leave" }, () => setInfo("🚪 일어났어요. 남은 칩은 봇이 점수로 돌려줍니다."));
             }}
           >
-            🚪 지금 일어나기
+            🚪 지금 퇴장
           </button>
         </>
       )}
@@ -798,15 +805,13 @@ function HoldemRoom({
   const lastLeftResult = lastLeft && !mySeat ? seatResult(lastLeft) : null;
   const notice = (
     <div className={`hdNotice ${menuOpen ? "menuOpen" : ""}`}>
-      {(seatTools || inviteButtons) && (
+      {seatTools && (
         <button className="smallButton ghost hdMoreToggle" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
-          {menuOpen ? "▾ 닫기" : "⋯ 메뉴 (충전 · 나가기 · 초대)"}
+          {menuOpen ? "▾ 닫기" : "⋯ 메뉴 (충전 · 나가기)"}
         </button>
       )}
       <div className="hdMore" onClick={(e) => { if ((e.target as HTMLElement).closest("button")) window.setTimeout(() => setMenuOpen(false), 150); }}>
       {seatTools}
-      {/* 안 보일 때도 자리는 남겨 둔다 (누가 앉고 일어날 때 화면이 움직이지 않게) */}
-      <div className={`hdInviteSlot ${(row.status === "waiting" || seatedCount < row.max_seats) && !closed ? "" : "off"}`}>{inviteButtons}</div>
       </div>
       <div className="hdToasts">
       {message && <div className="omokMessage">{message}</div>}
@@ -869,6 +874,7 @@ function HoldemRoom({
           ) : null}
         </>
       }
+      soundExtra={inviteButton}
       idleBar={idleBar}
       notice={notice}
       onClose={onClose}

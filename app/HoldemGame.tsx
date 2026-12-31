@@ -161,6 +161,7 @@ type ViewProps = {
   title: string;
   subtitle: string;
   headerExtra?: ReactNode;
+  soundExtra?: ReactNode;       // 음량 버튼 바로 옆 (온라인: 📣 초대)
   idleBar?: (info: IdleInfo) => ReactNode; // 내 차례가 아닐 때 버튼 줄 (없으면 안내 문구)
   notice?: ReactNode;           // 버튼 줄 아래 안내
   onReady?: (ready: boolean) => void; // 연출이 끝나 다음 행동을 해도 될 때
@@ -186,7 +187,7 @@ function EmotePop({ emote, watcher, v2 }: { emote: HoldemEmote; watcher?: boolea
 
 // 테이블 화면 (연습판 · 온라인 공용)
 export function HoldemTableView({
-  table, meIndex, myHole, onAct, busy, deadline, title, subtitle, headerExtra, idleBar, notice, onReady, onClose, onBack,
+  table, meIndex, myHole, onAct, busy, deadline, title, subtitle, headerExtra, soundExtra, idleBar, notice, onReady, onClose, onBack,
   emotes = [], onEmote, emoteReadyIn = 0, watchHoles = null, labs = false,
 }: ViewProps) {
   // 감정표현: 앉은 사람은 그 자리 위에, 관전자는 테이블 가운데에
@@ -510,6 +511,7 @@ export function HoldemTableView({
           <button className="hdIconBtn hdSound" onClick={sound.toggle} aria-label={sound.on ? "소리 끄기" : "소리 켜기"} title={sound.on ? "소리 끄기" : "소리 켜기"}>
             {sound.on ? "🔊" : "🔇"}
           </button>
+          {soundExtra}
           <button className="hdRanksBtn" onClick={() => setRanksOpen((v) => !v)} aria-expanded={ranksOpen}>족보</button>
           <button className="hdIconBtn" onClick={onClose} aria-label="닫기">×</button>
         </header>

@@ -14,6 +14,18 @@ body:has(.gameModal .siteColorButton) .siteColorToolbar { visibility:hidden; }
  .hdTitle strong {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
  .gameHeaderActions,.gameHubTools {flex-wrap:wrap;}
 }
+/* 폭 430px 이하: 위쪽 버튼(📣 추가)이 늘어도 테이블 이름이 보이게 조금씩 줄인다 · 관전자는 숫자만 */
+@media(max-width:430px) {
+ .hdTop {gap:3px;}
+ .hdTop .hdIconBtn {width:29px;min-width:29px;font-size:18px;}
+ .hdTop .hdRanksBtn {padding-inline:5px;font-size:12px;}
+ .hdTop .hdPass,.hdTop .hdWatch {padding-inline:4px;font-size:11px;}
+ .hdTitle strong {font-size:14px;}
+ .hdWatchName {display:none;}
+ .hdWatchCount {display:inline;}
+ .hdModal .hdSeatTools {gap:4px;}
+ .hdModal .hdSeatTools .smallButton {padding:6px 8px;font-size:12px;}
+}
 html[data-color-mode="dark"] {
  --mode-surface:#182334; --mode-subtle:#202e40; --mode-text:#edf2f8;
  --mode-muted:#b5c2d3; --mode-border:#3b4b61; --mode-link:#a5b4fc;
