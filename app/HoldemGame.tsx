@@ -452,12 +452,14 @@ export function HoldemTableView({
   // 👍 엄지 베팅: 레이즈 버튼을 위로 끌어 올려 금액을 정하고 놓으면 확정 (살짝 탭하면 예전처럼 세부 패널)
   const [drag, setDrag] = useState<{ y0: number; to: number; moved: boolean; cancel: boolean } | null>(null);
   const DRAG_MIN = 18;   // 이만큼 움직여야 '끌기'로 본다 (실수 탭 방지)
-  const DRAG_SPAN = 190; // 이만큼 올리면 올인 금액
+  const DRAG_SPAN = 320; // 이만큼 올리면 올인 금액 (처음엔 천천히, 위로 갈수록 빨리 오른다)
   const dragTo = (dy: number) => {
     if (!info) return 0;
-    const ratio = Math.min(1, Math.max(0, (dy - DRAG_MIN) / DRAG_SPAN));
-    const raw = info.minRaiseTo + ratio * (info.maxTo - info.minRaiseTo);
-    return Math.min(info.maxTo, Math.max(info.minRaiseTo, ratio >= 1 ? info.maxTo : Math.round(raw / 10) * 10));
+    const lin = Math.min(1, Math.max(0, (dy - DRAG_MIN) / DRAG_SPAN));
+    if (lin >= 1) return info.maxTo;
+    const raw = info.minRaiseTo + Math.pow(lin, 2) * (info.maxTo - info.minRaiseTo);
+    const step = Math.max(10, table.bb); // 빅블라인드 단위로 조금씩
+    return Math.min(info.maxTo, Math.max(info.minRaiseTo, info.minRaiseTo + Math.round((raw - info.minRaiseTo) / step) * step));
   };
   const dragStart = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (!info || busy) return;
@@ -732,7 +734,7 @@ export function HoldemTableView({
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRaise(); } }}
                 onContextMenu={(e) => e.preventDefault()}
               >
-                {drag?.moved ? (drag.cancel ? "취소" : "놓으면 확정") : "⇡ 끌어서"}
+                {drag?.moved ? (drag.cancel ? "취소" : "레이즈 확정") : "⇡ 레이즈"}
               </button>
               <button
                 className={`allin hold ${holding ? "holding" : ""}`}
