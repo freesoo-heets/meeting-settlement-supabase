@@ -417,7 +417,7 @@ export function HoldemTableView({
     <em className={`hdCost ${lose ? "lose" : ""}`}>{amount === 0 ? "0" : `${lose ? "−" : "+"}${fmt(amount)}`}</em>
   );
   const raiseDisabled = !info || info.minRaiseTo >= info.maxTo || !info.canRaise;
-  useEffect(() => { if (!myTurn) { setPanel(null); holdCancel(); } }, [myTurn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!myTurn) { setPanel(null); holdCancel(); setDrag(null); } }, [myTurn]); // eslint-disable-line react-hooks/exhaustive-deps
   const holdAllIn = () => {
     if (busy || !info?.canRaise) return;
     setHolding(true);
@@ -449,6 +449,37 @@ export function HoldemTableView({
   }, [table.log, table.handNo]); // eslint-disable-line react-hooks/exhaustive-deps
   const bubbleOf = (id: number) => (labs && bubbles[id] ? <span key={bubbles[id].key} className={`hdBubble ${bubbles[id].kind}`}>{bubbles[id].text}</span> : null);
   const openRaise = () => { if (!info) return; setRaiseTo(sized(0.5)); setPanel("raise"); };
+  // 👍 엄지 베팅: 레이즈 버튼을 위로 끌어 올려 금액을 정하고 놓으면 확정 (살짝 탭하면 예전처럼 세부 패널)
+  const [drag, setDrag] = useState<{ y0: number; to: number; moved: boolean; cancel: boolean } | null>(null);
+  const DRAG_MIN = 18;   // 이만큼 움직여야 '끌기'로 본다 (실수 탭 방지)
+  const DRAG_SPAN = 190; // 이만큼 올리면 올인 금액
+  const dragTo = (dy: number) => {
+    if (!info) return 0;
+    const ratio = Math.min(1, Math.max(0, (dy - DRAG_MIN) / DRAG_SPAN));
+    const raw = info.minRaiseTo + ratio * (info.maxTo - info.minRaiseTo);
+    return Math.min(info.maxTo, Math.max(info.minRaiseTo, ratio >= 1 ? info.maxTo : Math.round(raw / 10) * 10));
+  };
+  const dragStart = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!info || busy) return;
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* 일부 브라우저는 캡처를 못 잡는다 · 끌기는 계속 동작 */ }
+    setDrag({ y0: e.clientY, to: info.minRaiseTo, moved: false, cancel: false });
+  };
+  const dragMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    setDrag((d) => {
+      if (!d) return d;
+      const dy = d.y0 - e.clientY;
+      const moved = d.moved || dy > DRAG_MIN;
+      if (!moved) return d;
+      return { ...d, moved: true, to: dragTo(dy), cancel: dy < DRAG_MIN / 2 }; // 처음 자리로 되돌리면 취소
+    });
+  };
+  const dragEnd = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const d = drag;
+    setDrag(null);
+    if (!d || e.type === "pointercancel") return;
+    if (!d.moved) openRaise();
+    else if (!d.cancel) raise(d.to);
+  };
   const confirmRaise = () => { setPanel(null); raise(raiseTo); };
 
   const bottom = table.players[base];
@@ -635,7 +666,12 @@ export function HoldemTableView({
         </div>
 
         {/* 행동 버튼: 위에 거는 금액(+) · 폴드면 잃는 금액(−) */}
-        {labs && myTurn && info && me && !panel && (
+        {labs && myTurn && info && me && drag?.moved && (
+          <div className={`hdDragTip ${drag.cancel ? "cancel" : ""}`} aria-live="polite">
+            {drag.cancel ? "취소 (다시 위로 끌면 레이즈)" : <><b>{drag.to >= info.maxTo ? "올인" : "레이즈"} {fmt(drag.to)}</b><span>내가 더 내는 칩 +{fmt(drag.to - me.bet)} · 손을 떼면 확정</span></>}
+          </div>
+        )}
+        {labs && myTurn && info && me && !panel && !drag?.moved && (
           <div className="hdYourTurn">
             🔔 내 차례{secondsLeft !== null ? ` · ${secondsLeft}초` : ""}{info.toCall > 0 ? ` · 콜 ${fmt(Math.min(info.toCall, me.chips))}` : " · 체크 가능"}
           </div>
@@ -686,7 +722,18 @@ export function HoldemTableView({
               <button className="quick" disabled={busy || raiseDisabled} onClick={() => raise(sized(1))}>
                 {cost(raiseDisabled ? 0 : sized(1) - me.bet)}풀
               </button>
-              <button className="detail" disabled={busy || raiseDisabled} onClick={openRaise}>세부</button>
+              <button
+                className={`detail drag ${drag?.moved ? "dragging" : ""}`}
+                disabled={busy || raiseDisabled}
+                onPointerDown={dragStart}
+                onPointerMove={dragMove}
+                onPointerUp={dragEnd}
+                onPointerCancel={dragEnd}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRaise(); } }}
+                onContextMenu={(e) => e.preventDefault()}
+              >
+                {drag?.moved ? (drag.cancel ? "취소" : "놓으면 확정") : "⇡ 끌어서"}
+              </button>
               <button
                 className={`allin hold ${holding ? "holding" : ""}`}
                 disabled={busy || !info.canRaise}

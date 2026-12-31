@@ -7820,3 +7820,25 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 }
 /* 🧪 감정표현 9개: 3x3 */
 .hdEmotePop2 { display: grid; grid-template-columns: repeat(3, 46px); gap: 6px; }
+
+/* 👍 엄지 베팅(끌어서 레이즈) + 가로 모드 옆 막대 배치 (12-31 회의 결과) */
+.hdBar button.detail.drag { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hdBar button.detail.dragging { background: linear-gradient(#ffd978, #e8a92a); color: #1c1405; border-color: transparent; }
+.hdDragTip { margin-top: 8px; padding: 7px 12px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(245,196,81,.16); border: 1px solid #f5c451; color: #fde7a8; font: 700 12px/1.25 system-ui, sans-serif; }
+.hdDragTip b { font-size: 17px; color: #ffd978; }
+.hdDragTip.cancel { background: rgba(148,163,184,.14); border-color: rgba(148,163,184,.5); color: var(--hd-dim); }
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-height: 640px) {
+  .hdModal { max-width: min(100vw - 16px, 1040px); }
+  .hdMain { display: grid; grid-template-columns: minmax(0, 1fr) 232px; grid-template-rows: auto auto auto auto 1fr; column-gap: 12px; align-content: start; }
+  .hdMain > .hdFelt { grid-column: 1; grid-row: 1 / -1; }
+  .hdMain > .hdYourTurn, .hdMain > .hdDragTip, .hdMain > .hdPanel, .hdMain > .hdBar, .hdMain > .hdLastLine, .hdMain > .hdNotice, .hdMain > .hdEmoteBar { grid-column: 2; }
+  .hdMain > .hdYourTurn, .hdMain > .hdDragTip, .hdMain > .hdPanel { margin-top: 0; margin-bottom: 8px; }
+  .hdBar { margin-top: 0; height: auto; }
+  .hdBar.labs { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .hdBar.labs .quick, .hdBar.labs .fold, .hdBar.labs .call, .hdBar.labs .detail, .hdBar.labs .allin { display: grid; grid-column: span 1; order: 0; }
+  .hdBar.labs .allin, .hdBar.labs .detail { grid-column: span 2; }
+  .hdBar.labs button { min-height: 52px; }
+  .hdBar:not(.labs) { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
+  .hdBar .hdWait { min-height: 52px; }
+  .hdLastLine { white-space: normal; height: auto; }
+}
