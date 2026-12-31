@@ -198,6 +198,12 @@ function isBotName(name: string) {
   return name.replace(/\s/g, "").endsWith("봇");
 }
 
+// 관리용 계정: 회원 현황(목록 · 인원수 · 통계 · 게스트 현황)에 나오지 않는다
+const HIDDEN_ACCOUNTS = ["푸들봇"];
+function isHiddenAccount(name: string) {
+  return HIDDEN_ACCOUNTS.includes(name.replace(/\s/g, ""));
+}
+
 export default function Home() {
   const [themeMode, setThemeMode] = useState<ThemeMode>("christmas");
   const mobileMoreTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -744,6 +750,9 @@ export default function Home() {
     [meetings, detailMeetingId]
   );
 
+  // 회원 현황에 보여줄 회원 (관리용 계정 제외)
+  const listedMembers = useMemo(() => members.filter((member) => !isHiddenAccount(member.name)), [members]);
+
   const activeMembers = useMemo(
     () => members.filter((member) => member.active),
     [members]
@@ -782,7 +791,7 @@ export default function Home() {
     const regions = new Map<string, number>();
     // 회원별 정보 (통계 칩을 눌러 목록을 거를 때 쓴다 · 탈퇴 회원도 포함)
     const info: Record<string, { sex: string; yy: string; region: string }> = {};
-    for (const member of members) {
+    for (const member of listedMembers) {
       if (member.is_guest) continue;
       const match = NICK.exec(pointsByMember[member.id]?.full_name ?? "");
       if (match) info[member.id] = { sex: match[2], yy: match[1], region: match[3] };
@@ -810,7 +819,7 @@ export default function Home() {
       regions: sortedRegions,
       topRegions: new Set(sortedRegions.slice(0, 8).map(([region]) => region)), // 나머지는 '기타'
     };
-  }, [members, pointsByMember]);
+  }, [listedMembers, pointsByMember]);
 
   const pointRanking = useMemo(() => {
     const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -986,8 +995,8 @@ export default function Home() {
   );
 
   const guestMembers = useMemo(
-    () => members.filter((member) => member.is_guest && member.active).sort((a, b) => b.join_date.localeCompare(a.join_date)),
-    [members],
+    () => listedMembers.filter((member) => member.is_guest && member.active).sort((a, b) => b.join_date.localeCompare(a.join_date)),
+    [listedMembers],
   );
 
   async function promoteGuest(member: Member) {
@@ -998,7 +1007,7 @@ export default function Home() {
   }
 
   const memberStatusCounts = useMemo(() => {
-    const activeTotal = members.filter((member) => member.active && !member.is_guest).length;
+    const activeTotal = listedMembers.filter((member) => member.active && !member.is_guest).length;
     const warning = warningMembers.length;
     const active = Math.max(0, activeTotal - warning);
 
@@ -1006,9 +1015,9 @@ export default function Home() {
       all: activeTotal,
       active,
       warning,
-      withdrawn: members.filter((member) => !member.active && !member.is_guest).length,
+      withdrawn: listedMembers.filter((member) => !member.active && !member.is_guest).length,
     };
-  }, [members, warningMembers]);
+  }, [listedMembers, warningMembers]);
 
 
   // STEP53_CHOSEONG_SEARCH: 한글 초성(ㅍㄷ → 퐁당) 및 기존 부분 문자열 검색.
@@ -1029,7 +1038,7 @@ export default function Home() {
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLowerCase();
 
-    const rows = members.filter((member) => {
+    const rows = listedMembers.filter((member) => {
       if (member.is_guest) return false; // 게스트는 아래 '게스트 현황'에 따로
       if (q && !memberSearchMatches(member.name, q)) return false;
       if (demoFilter.sex.length + demoFilter.year.length + demoFilter.region.length > 0) {
@@ -1095,7 +1104,7 @@ export default function Home() {
       return aLast.localeCompare(bLast) || a.name.localeCompare(b.name, "ko");
     });
   }, [
-    members,
+    listedMembers,
     memberSearch,
     memberFilter,
     memberSort,

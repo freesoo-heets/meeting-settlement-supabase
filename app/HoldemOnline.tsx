@@ -473,6 +473,7 @@ function HoldemRoom({
         for (const [key, metas] of Object.entries(state)) {
           const meta = metas[0];
           if (!meta) continue;
+          if (isGhostWatcher(String(meta.name ?? ""))) continue; // 👻 새로고침 전 옛 화면이 보낸 접속 표시도 받는 쪽에서 뺀다
           const member = String(meta.member || key);
           if (!seen.has(member)) seen.set(member, { member, name: String(meta.name || "손님").slice(0, 12) });
         }
