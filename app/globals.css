@@ -7842,3 +7842,20 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdBar .hdWait { min-height: 52px; }
   .hdLastLine { white-space: normal; height: auto; }
 }
+/* 🔒 턴이 바뀌어도 버튼 위치가 움직이지 않게: 안내 칸·버튼 줄 높이 고정, 레이즈 창은 위에 덮어 띄움 (12-31) */
+.hdTurnSlot { height: 46px; margin-top: 10px; display: flex; align-items: center; }
+.hdTurnSlot > * { margin: 0; width: 100%; }
+.hdTurnSlot .hdYourTurn { padding: 6px 12px; }
+.hdTurnSlot .hdDragTip { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 10px; padding: 4px 10px; }
+.hdTurnSlot .hdDragTip b { font-size: 16px; }
+.hdMain { position: relative; }
+.hdBar.fixed { min-height: 98px; align-content: start; }
+.hdBar.fixed:not(.labs) { height: 98px; align-items: center; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.hdMain > .hdPanel { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; z-index: 20; }
+@media (max-height: 680px) { .hdBar.fixed { min-height: 44px; } .hdBar.fixed:not(.labs) { height: 44px; } .hdTurnSlot { height: 40px; margin-top: 6px; } }
+@media (min-width: 600px) and (min-aspect-ratio: 4/5) { .hdBar.fixed { min-height: 46px; } .hdBar.fixed:not(.labs) { height: 46px; } }
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-height: 640px) {
+  .hdMain > .hdTurnSlot { grid-column: 2; margin-top: 0; margin-bottom: 8px; }
+  .hdMain > .hdPanel { position: static; grid-column: 2; margin-bottom: 8px; }
+  .hdBar.fixed { min-height: 0; } .hdBar.fixed:not(.labs) { height: auto; min-height: 52px; }
+}

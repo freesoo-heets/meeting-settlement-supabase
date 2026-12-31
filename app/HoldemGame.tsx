@@ -668,15 +668,19 @@ export function HoldemTableView({
         </div>
 
         {/* 행동 버튼: 위에 거는 금액(+) · 폴드면 잃는 금액(−) */}
-        {labs && myTurn && info && me && drag?.moved && (
+        {labs && (
+        <div className="hdTurnSlot">
+        {myTurn && info && me && drag?.moved && (
           <div className={`hdDragTip ${drag.cancel ? "cancel" : ""}`} aria-live="polite">
             {drag.cancel ? "취소 (다시 위로 끌면 레이즈)" : <><b>{drag.to >= info.maxTo ? "올인" : "레이즈"} {fmt(drag.to)}</b><span>내가 더 내는 칩 +{fmt(drag.to - me.bet)} · 손을 떼면 확정</span></>}
           </div>
         )}
-        {labs && myTurn && info && me && !panel && !drag?.moved && (
+        {myTurn && info && me && !panel && !drag?.moved && (
           <div className="hdYourTurn">
             🔔 내 차례{secondsLeft !== null ? ` · ${secondsLeft}초` : ""}{info.toCall > 0 ? ` · 콜 ${fmt(Math.min(info.toCall, me.chips))}` : " · 체크 가능"}
           </div>
+        )}
+        </div>
         )}
         {labs && myTurn && info && me && panel && (
           <div className="hdPanel">
@@ -706,7 +710,7 @@ export function HoldemTableView({
             </div>
           </div>
         )}
-        <div className={`hdBar ${labs && myTurn ? "labs" : ""}`}>
+        <div className={`hdBar ${labs && myTurn ? "labs" : ""} ${labs ? "fixed" : ""}`}>
           {labs && myTurn && info && me ? (
             <>
               <button className="fold" disabled={busy} onClick={() => send({ type: "fold" })}>
