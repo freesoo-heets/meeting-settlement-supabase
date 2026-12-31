@@ -7874,3 +7874,13 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdModal .hdFelt { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; container-type: size; }
   .hdRail { width: max(190px, min(100cqw - 60px, (100cqh - 150px) * 0.75)); }
 }
+/* 📱 좁거나 낮은 화면: 충전·나가기·초대 버튼은 '메뉴'로 접어 테이블과 베팅 버튼 자리를 확보 (12-31) */
+.hdMoreToggle { display: none; }
+.hdMore { display: contents; }
+@media (max-width: 520px), (max-height: 640px) {
+  .hdMoreToggle { display: block; margin: 0 auto; font-size: 12px; padding: 4px 12px; }
+  .hdMore { display: none; }
+  .hdNotice.menuOpen .hdMore { display: flex; flex-direction: column; gap: 8px; position: fixed; left: 10px; right: 10px; bottom: 14px; z-index: 60; padding: 12px; border-radius: 16px; background: rgba(12,16,30,.98); border: 1px solid rgba(148,163,184,.35); box-shadow: 0 10px 30px rgba(0,0,0,.7); }
+  .hdNotice.menuOpen .hdMoreToggle { position: relative; z-index: 61; }
+  .hdNotice.menuOpen .hdInviteSlot.off { display: none; }
+}

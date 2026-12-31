@@ -430,6 +430,7 @@ function HoldemRoom({
   useAutoClear(message, setMessage, 8000);
 
   const [showTicket, setShowTicket] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // 좁은·낮은 화면에서 충전·나가기·초대 버튼 묶음 펼치기
 
   // 😀 감정표현 (오목과 같은 스티커 · 3초에 한 번)
   const [emotes, setEmotes] = useState<HoldemEmote[]>([]);
@@ -788,8 +789,17 @@ function HoldemRoom({
 
   const lastLeftResult = lastLeft && !mySeat ? seatResult(lastLeft) : null;
   const notice = (
-    <div className="hdNotice">
+    <div className={`hdNotice ${menuOpen ? "menuOpen" : ""}`}>
+      {(seatTools || inviteButtons) && (
+        <button className="smallButton ghost hdMoreToggle" aria-expanded={menuOpen} onClick={() => setMenuOpen((v) => !v)}>
+          {menuOpen ? "▾ 닫기" : "⋯ 메뉴 (충전 · 나가기 · 초대)"}
+        </button>
+      )}
+      <div className="hdMore" onClick={(e) => { if ((e.target as HTMLElement).closest("button")) window.setTimeout(() => setMenuOpen(false), 150); }}>
       {seatTools}
+      {/* 안 보일 때도 자리는 남겨 둔다 (누가 앉고 일어날 때 화면이 움직이지 않게) */}
+      <div className={`hdInviteSlot ${(row.status === "waiting" || seatedCount < row.max_seats) && !closed ? "" : "off"}`}>{inviteButtons}</div>
+      </div>
       <div className="hdToasts">
       {message && <div className="omokMessage">{message}</div>}
       {info && !message && <div className="omokMessage info">{info}</div>}
@@ -826,8 +836,6 @@ function HoldemRoom({
         </div>
       )}
       </div>
-      {/* 안 보일 때도 자리는 남겨 둔다 (누가 앉고 일어날 때 화면이 움직이지 않게) */}
-      <div className={`hdInviteSlot ${(row.status === "waiting" || seatedCount < row.max_seats) && !closed ? "" : "off"}`}>{inviteButtons}</div>
     </div>
   );
 
