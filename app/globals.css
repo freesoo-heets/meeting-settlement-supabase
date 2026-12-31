@@ -7884,3 +7884,7 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdNotice.menuOpen .hdMoreToggle { position: relative; z-index: 61; }
   .hdNotice.menuOpen .hdInviteSlot.off { display: none; }
 }
+/* 📱 좁은 화면 테이블: 세로로 긴 모양 대신 높이에 맞춘 둥근 모양 → 폭을 더 써서 자리 이름판이 겹치지 않게 (12-31) */
+@media (max-width: 520px) {
+  .hdRail { aspect-ratio: 0.92 / 1; border-radius: 50% / 46%; width: max(200px, min(100cqw - 60px, (100cqh - 140px) * 0.92)); }
+}
