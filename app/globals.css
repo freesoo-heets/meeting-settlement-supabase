@@ -7859,3 +7859,10 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdMain > .hdPanel { position: static; grid-column: 2; margin-bottom: 8px; }
   .hdBar.fixed { min-height: 0; } .hdBar.fixed:not(.labs) { height: auto; min-height: 52px; }
 }
+/* 상대 차례에도 같은 버튼을 흐리게 둔다 (위치 고정) + 상태 글은 안내 띠 자리에 */
+.hdBar.ghost button { opacity: .38; }
+.hdWaitNote { height: 46px; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--hd-dim); font-size: 13px; }
+@media (max-height: 680px) { .hdWaitNote { height: 40px; margin-top: 6px; } }
+@media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-height: 640px) {
+  .hdMain > .hdWaitNote { grid-column: 2; margin-top: 0; margin-bottom: 8px; height: 40px; }
+}

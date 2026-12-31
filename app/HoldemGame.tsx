@@ -484,6 +484,15 @@ export function HoldemTableView({
   };
   const confirmRaise = () => { setPanel(null); raise(raiseTo); };
 
+  const idleNode = idleBar?.({ handOver, resultShown });
+  const ghostBar = labs && !(myTurn && info && me) && !idleNode; // 내 차례가 아닐 때도 같은 버튼을 흐리게 그대로 둔다 (위치가 바뀌지 않게)
+  const waitText = handOver
+    ? resultShown ? "다음 판 준비 중" : "카드를 공개하는 중"
+    : !dealDone
+      ? dealt < dealTotal ? "카드를 나눠 주는 중" : "내 카드 확인 중"
+      : !boardReady
+        ? "카드를 까는 중"
+        : table.turn >= 0 ? `${shortName(table.players[table.turn].name)} 생각 중` : "";
   const bottom = table.players[base];
   const bottomWin = isWin(base);
   const bottomCards = cardsOf(base);
@@ -675,6 +684,9 @@ export function HoldemTableView({
             {drag.cancel ? "취소 (다시 위로 끌면 레이즈)" : <><b>{drag.to >= info.maxTo ? "올인" : "레이즈"} {fmt(drag.to)}</b><span>내가 더 내는 칩 +{fmt(drag.to - me.bet)} · 손을 떼면 확정</span></>}
           </div>
         )}
+        {ghostBar && waitText && (
+          <div className="hdWaitNote">{waitText}<i className="hdDots" aria-hidden="true" /></div>
+        )}
         {myTurn && info && me && !panel && !drag?.moved && (
           <div className="hdYourTurn">
             🔔 내 차례{secondsLeft !== null ? ` · ${secondsLeft}초` : ""}{info.toCall > 0 ? ` · 콜 ${fmt(Math.min(info.toCall, me.chips))}` : " · 체크 가능"}
@@ -710,7 +722,7 @@ export function HoldemTableView({
             </div>
           </div>
         )}
-        <div className={`hdBar ${labs && myTurn ? "labs" : ""} ${labs ? "fixed" : ""}`}>
+        <div className={`hdBar ${labs && (myTurn || ghostBar) ? "labs" : ""} ${labs ? "fixed" : ""} ${ghostBar ? "ghost" : ""}`}>
           {labs && myTurn && info && me ? (
             <>
               <button className="fold" disabled={busy} onClick={() => send({ type: "fold" })}>
@@ -774,22 +786,19 @@ export function HoldemTableView({
                 {cost(me.chips)}올인
               </button>
             </>
+          ) : ghostBar ? (
+            <>
+              <button className="fold" disabled>폴드</button>
+              <button className="call" disabled>콜</button>
+              <button className="quick" disabled>쿼터</button>
+              <button className="quick" disabled>하프</button>
+              <button className="quick" disabled>풀</button>
+              <button className="detail drag" disabled>⇡ 레이즈</button>
+              <button className="allin hold" disabled>꾹 눌러 올인</button>
+            </>
           ) : (
-            idleBar?.({ handOver, resultShown }) ?? (
-              <span className="hdWait">
-                {handOver
-                  ? resultShown
-                    ? "다음 판 준비 중"
-                    : "카드를 공개하는 중"
-                  : !dealDone
-                    ? dealt < dealTotal ? "카드를 나눠 주는 중" : "내 카드 확인 중"
-                    : !boardReady
-                      ? "카드를 까는 중"
-                      : table.turn >= 0
-                        ? `${shortName(table.players[table.turn].name)} 생각 중`
-                        : ""}
-                <i className="hdDots" aria-hidden="true" />
-              </span>
+            idleNode ?? (
+              <span className="hdWait">{waitText}<i className="hdDots" aria-hidden="true" /></span>
             )
           )}
         </div>
