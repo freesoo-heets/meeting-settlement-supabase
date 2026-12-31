@@ -7866,3 +7866,11 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 @media (orientation: landscape) and (min-aspect-ratio: 13/10) and (max-height: 640px) {
   .hdMain > .hdWaitNote { grid-column: 2; margin-top: 0; margin-bottom: 8px; height: 40px; }
 }
+/* 📱 폭 520px 이하(폴드 접힘 등)에서도 화면 높이에 맞춰 테이블이 줄어들게 → 베팅 버튼이 항상 한 화면에 (12-31) */
+@media (max-width: 520px) {
+  .hdModal { display: flex; flex-direction: column; overflow: hidden; }
+  .hdModal .hdBody { flex: 1; min-height: 0; }
+  .hdModal .hdMain { flex: 1; min-height: 0; }
+  .hdModal .hdFelt { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; container-type: size; }
+  .hdRail { width: max(190px, min(100cqw - 60px, (100cqh - 150px) * 0.75)); }
+}
