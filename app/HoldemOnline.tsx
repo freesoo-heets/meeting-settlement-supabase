@@ -197,6 +197,10 @@ type Props = {
   myName?: string;
 };
 
+// 👻 관전해도 다른 사람 화면에 표시되지 않는 계정 (모임 봇)
+const GHOST_WATCHERS = ["푸들봇"];
+const isGhostWatcher = (name: string) => GHOST_WATCHERS.includes(name.replace(/\s/g, ""));
+
 export default function HoldemOnline({ onClose, onBack, currentMemberId, myPoints, myTickets, initialTableId, myName = "" }: Props) {
   const [tableId, setTableId] = useState(initialTableId ?? "");
   if (tableId) {
@@ -475,6 +479,8 @@ function HoldemRoom({
         setViewers([...seen.values()]);
       })
       .subscribe((status) => {
+        // 👻 유령 관전 계정은 접속 표시를 하지 않는다. 회원 이름을 아직 못 읽었으면 '손님'으로 잠깐 뜨지 않게 기다린다 (이름이 오면 다시 연결됨)
+        if (isGhostWatcher(myName) || (currentMemberId && !myName)) return;
         if (status === "SUBSCRIBED") void channel.track({ member: currentMemberId || viewerKey.current, name: myName || "손님" });
       });
     emoteChannel.current = channel;
@@ -634,6 +640,7 @@ function HoldemRoom({
     const name = (meIndex >= 0 ? view?.players?.[meIndex]?.name : myName) || "관전";
     const payload = { kind, member: currentMemberId, name };
     showEmote(payload);
+    if (meIndex < 0 && isGhostWatcher(myName)) return; // 👻 관전 중 감정표현도 내 화면에만
     void emoteChannel.current?.send({ type: "broadcast", event: "emote", payload });
   };
 
