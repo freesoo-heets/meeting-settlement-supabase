@@ -7888,3 +7888,47 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 @media (max-width: 520px) {
   .hdRail { aspect-ratio: 0.92 / 1; border-radius: 50% / 46%; width: max(200px, min(100cqw - 60px, (100cqh - 140px) * 0.92)); }
 }
+/* 📱📱 좁은 화면(폭 520px 이하) 전용 배치 — 12-31 팀 상의 결과 (기획이·제미나이·코덱스 합의)
+   세로 타원 둘레에 이름판을 띄우던 방식을 버리고: 위 3석 · 가운데 가로 테이블(팟·공용카드만) · 아래 3석(가운데가 나) 그리드 */
+@media (max-width: 520px) {
+  .hdModal .hdFelt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(128px, 1fr) auto; gap: 6px 4px; align-content: stretch; justify-content: stretch; padding: 2px 0 0; container-type: normal; }
+  .hdModal .hdFelt .hdRail { display: contents; }
+  .hdModal .hdFelt .hdRail::before, .hdModal .hdFelt .hdRail::after { display: none; }
+  /* 가운데 테이블: 가로 캡슐 */
+  .hdModal .hdFelt .hdCenter { position: relative; inset: auto; grid-column: 1 / -1; grid-row: 2; border-radius: 999px / 50%; padding: 6px 14px; gap: 4px; min-height: 0;
+    background: radial-gradient(ellipse at 50% 40%, #1f8a4f 0%, #0f6b3d 55%, #0a4a2a 100%); border: 6px solid #5a3a1c; box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.45); }
+  .hdModal .hdFelt .hdPotArea { margin-top: 0; }
+  .hdModal .hdFelt .hdCommunity { gap: 4px; }
+  .hdModal .hdFelt .hdCommunity .hdCard { width: 40px; height: 56px; border-radius: 6px; }
+  .hdModal .hdFelt .hdCommunity .hdCorner { top: 2px; left: 3px; } .hdModal .hdFelt .hdCommunity .hdCorner b { font-size: 15px; } .hdModal .hdFelt .hdCommunity .hdCorner i { font-size: 11px; }
+  .hdModal .hdFelt .hdCenterNote { height: 18px; font-size: 11px; }
+  .hdModal .hdFelt .hdPot { padding: 1px 10px; }
+  /* 이름판: 칸 안에 고정 · 위에서 아래로 이름판 → 카드 */
+  .hdModal .hdFelt .hdRail .hdSeat { position: relative; left: auto; right: auto; top: auto; bottom: auto; transform: none; width: auto; min-width: 0; align-items: stretch; z-index: 2; }
+  .hdModal .hdFelt .hdRail .hdSeat.left.high, .hdModal .hdFelt .hdRail .hdSeat.left:not(.low) { grid-column: 1; grid-row: 1; }
+  .hdModal .hdFelt .hdRail .hdSeat.top { grid-column: 2; grid-row: 1; }
+  .hdModal .hdFelt .hdRail .hdSeat.right.high, .hdModal .hdFelt .hdRail .hdSeat.right:not(.low) { grid-column: 3; grid-row: 1; }
+  .hdModal .hdFelt .hdRail .hdSeat.left.low { grid-column: 1; grid-row: 3; }
+  .hdModal .hdFelt .hdRail .hdSeat.right.low { grid-column: 3; grid-row: 3; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdPill { padding: 3px 6px; gap: 4px; border-radius: 12px; min-height: 34px; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdAvatar { display: none; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdPillText { font-size: 11.5px; width: 100%; align-items: center; text-align: center; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdPillText > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdSeatCards { position: static; transform: none; left: auto; right: auto; top: auto; height: 36px; margin: 2px auto 0; justify-content: center; flex-direction: row; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdSeatCards .hdCard.sm { width: 26px; height: 36px; margin-top: 0; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdBet { position: absolute; left: auto; right: -2px; top: auto; bottom: 0; transform: scale(.82); transform-origin: 100% 100%; }
+  .hdModal .hdFelt .hdRail .hdSeat.emptySeat .hdPill { opacity: .55; }
+  /* 나: 아래 가운데 */
+  .hdModal .hdFelt .hdMe { grid-column: 2; grid-row: 3; margin-top: 0; min-width: 0; }
+  .hdModal .hdFelt .hdMyCards { width: 96px; height: 62px; margin-bottom: 2px; }
+  .hdModal .hdFelt .hdMyCards .hdCard.lg { width: 42px; height: 58px; border-radius: 7px; }
+  .hdModal .hdFelt .hdMyCards .hdCorner b { font-size: 16px; } .hdModal .hdFelt .hdMyCards .hdCorner i { font-size: 12px; }
+  .hdModal .hdFelt .hdMe .hdPill { padding: 3px 8px; min-height: 34px; }
+  .hdModal .hdFelt .hdMe .hdPillText { font-size: 12px; width: 100%; align-items: center; text-align: center; }
+  .hdModal .hdFelt .hdMe .hdBet { display: none; }
+  /* 내 베팅액: 이름판 안이 아니라 가운데 테이블 아래쪽 */
+  .hdModal .hdFelt .hdBet.mine { position: absolute; left: 50%; bottom: 38%; transform: translateX(-50%) scale(.85); }
+  /* 감정표현 버튼: 가운데 테이블 오른쪽 아래 모서리 */
+  .hdModal .hdFelt .hdEmoteFab { position: relative; right: auto; bottom: auto; grid-column: 3; grid-row: 2; justify-self: end; align-self: end; margin: 0 -2px -4px 0; z-index: 12; width: 44px; }
+  .hdModal .hdFelt .hdEmotePop2 { position: absolute; right: 0; bottom: 50px; }
+}
