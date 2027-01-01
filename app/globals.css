@@ -6633,6 +6633,7 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
 .step57Filter input:checked{background:#7437ec;border-color:#7437ec}
 .step57Filter input:checked:after{content:'✓';display:block;color:#fff;text-align:center;font-weight:900;line-height:16px}
 .step57SelectCard select{width:100%;min-height:48px;border:1px solid #dedbe8;border-radius:10px;padding:0 13px;font-size:15px}
+.monthStepper{display:inline-flex;align-items:center;gap:6px;font-size:14px}.monthStepper strong{min-width:88px;text-align:center}.monthStepper button{width:36px;height:36px;border:1px solid #dedbe8;border-radius:10px;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}
 .step57Legend{font-size:12px;color:#8b8795;margin-top:10px}
 .step57Overlay{position:fixed;inset:0;z-index:9999;background:#15122388;display:flex;align-items:center;justify-content:center;padding:18px}
 .step57Dialog{width:min(100%,480px);max-height:calc(100dvh - 36px);overflow:auto;background:#fff;border-radius:22px;padding:25px;box-shadow:0 22px 70px #0003}

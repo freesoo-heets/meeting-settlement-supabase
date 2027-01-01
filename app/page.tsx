@@ -726,6 +726,41 @@ export default function Home() {
     }
   }, [monthMeetings, selectedMeetingId]);
 
+  // 지난달 벙도 바로 고를 수 있게: 선택한 달의 바로 앞 달 모임 (2027-01-01, 달이 바뀌면 전날 벙 정산을 못 고르던 문제)
+  const previousMonth = shiftMonth(selectedMonth || currentMonth, -1);
+  const previousMonthMeetings = useMemo(
+    () => meetings.filter((meeting) => meeting.date.startsWith(previousMonth)),
+    [meetings, previousMonth]
+  );
+
+  // 모임을 고르면 조회 월도 그 모임의 달로 맞춘다 (달이 다르면 위 효과가 이번 달 첫 모임으로 되돌려 버린다)
+  const pickMeeting = (id: string) => {
+    const month = meetings.find((meeting) => meeting.id === id)?.date.slice(0, 7);
+    if (month) setSelectedMonth(month);
+    setSelectedMeetingId(id);
+  };
+
+  // ‹ 2026년 12월 › 조회 월 바꾸기 (모임 관리 · 통합 정산)
+  const monthStepper = (
+    <span className="monthStepper">
+      <button type="button" aria-label="이전 달" onClick={() => changeMeetingMonth(-1)}>‹</button>
+      <strong aria-live="polite">{selectedMonth.slice(0, 4)}년 {Number(selectedMonth.slice(5, 7))}월</strong>
+      <button type="button" aria-label="다음 달" onClick={() => changeMeetingMonth(1)}>›</button>
+    </span>
+  );
+
+  function changeMeetingMonth(offset: number) {
+    if (!leaveCostEdit()) return;
+    setSelectedMonth(shiftMonth(selectedMonth || currentMonth, offset));
+  }
+
+  // 입력 중인 총비용이 있으면 물어보고 비운다
+  function leaveCostEdit() {
+    if (editingCostId && editingCost.trim() !== "" && !window.confirm("입력 중인 총비용이 저장되지 않았습니다. 모임을 변경할까요?")) return false;
+    setEditingCostId(""); setEditingCost("");
+    return true;
+  }
+
   const selectedMeeting = useMemo(
     () => meetings.find((meeting) => meeting.id === selectedMeetingId) ?? null,
     [meetings, selectedMeetingId]
@@ -4280,7 +4315,7 @@ async function setAttendanceMembers(memberIds: string[]) {
                     className={`popularMeetingCard rank${displayRank}`}
                     key={meeting.id}
                     onClick={() => {
-                      setSelectedMeetingId(meeting.id);
+                      pickMeeting(meeting.id);
                       setMainTab("meetings");
                     }}
                   >
@@ -4552,7 +4587,7 @@ async function setAttendanceMembers(memberIds: string[]) {
                           className={meeting.id === selectedMeetingId ? "calendarEvent selected" : "calendarEvent"}
                           title={`${meeting.date} ${meeting.title}`}
                           onClick={() => {
-                            setSelectedMeetingId(meeting.id);
+                            pickMeeting(meeting.id);
                             setMemberFixedDrafts({});
                             setGuestFixedDrafts({});
                           }}
@@ -4598,19 +4633,27 @@ async function setAttendanceMembers(memberIds: string[]) {
             </div>
             <div className="step57SelectCard">
               <div className="step57SelectHeader">
-                <label htmlFor="step57Select">모임 선택 <small>{selectedMonth}</small></label>
+                <label htmlFor="step57Select">모임 선택</label>
+                {monthStepper}
                 <label className="step57Filter"><input type="checkbox" checked={showOnlyUnsettled} onChange={(e) => setShowOnlyUnsettled(e.target.checked)}/><span>비용 미입력만 보기 ({monthMeetings.filter((m) => m.cost == null).length})</span></label>
               </div>
               <select id="step57Select" value={selectedMeetingId} onChange={(event) => {
                 if (editingCostId && editingCost.trim() !== "" && editingCostId !== event.target.value && !window.confirm("입력 중인 총비용이 저장되지 않았습니다. 모임을 변경할까요?")) return;
                 setEditingCostId(""); setEditingCost("");
-                setSelectedMeetingId(event.target.value);
+                pickMeeting(event.target.value);
                 setMemberFixedDrafts({}); setGuestFixedDrafts({});
               }}>
                 <option value="">모임을 선택해주세요</option>
-                {monthMeetings.filter((meeting) => !showOnlyUnsettled || meeting.cost == null || meeting.id === selectedMeetingId).map((meeting) => (
-                  <option key={meeting.id} value={meeting.id}>{meeting.cost == null ? "⚠ " : "✓ "}{meeting.date} · {meeting.title}</option>
-                ))}
+                {([[selectedMonth, monthMeetings], [previousMonth, previousMonthMeetings]] as const).map(([month, list]) => {
+                  const rows = list.filter((meeting) => !showOnlyUnsettled || meeting.cost == null || meeting.id === selectedMeetingId);
+                  return rows.length === 0 ? null : (
+                    <optgroup key={month} label={`${month.slice(0, 4)}년 ${Number(month.slice(5, 7))}월`}>
+                      {rows.map((meeting) => (
+                        <option key={meeting.id} value={meeting.id}>{meeting.cost == null ? "⚠ " : "✓ "}{meeting.date} · {meeting.title}</option>
+                      ))}
+                    </optgroup>
+                  );
+                })}
               </select>
               <div className="step57Legend">✓ 비용 입력 완료　 ·　 ⚠ 비용 입력 필요</div>
             </div>
@@ -4697,7 +4740,7 @@ async function setAttendanceMembers(memberIds: string[]) {
               <div><h2>🧾 여러 모임 통합 정산</h2><p>2개 이상의 모임을 선택하면 중복 참석자를 자동으로 합산합니다.</p></div>
               <span className="dashboardPanelBadge">{multiSettlementMeetings.length}개 선택</span>
             </div>
-            <div className="step49MultiHeading"><strong>① 정산할 모임 선택</strong><small>비용 입력 완료 모임 중 2개 이상</small></div>
+            <div className="step49MultiHeading"><strong>① 정산할 모임 선택</strong><small>비용 입력 완료 모임 중 2개 이상 · 다른 달 모임도 함께 고를 수 있어요</small>{monthStepper}</div>
             <div className="step51MultiGuide"><strong>{multiSettlementMeetings.length}개 모임 선택</strong><span>선택하면 아래에서 참석자별 합산 결과를 바로 확인할 수 있습니다.</span></div>
             <div className="multiSettlementChoices">
               {monthMeetings.map((meeting) => (
@@ -4709,7 +4752,7 @@ async function setAttendanceMembers(memberIds: string[]) {
               {monthMeetings.length === 0 && <div className="empty">선택한 달에 모임이 없습니다.</div>}
             </div>
             <div className="multiSettlementToolbar">
-              <button className="smallButton ghost" onClick={() => setMultiSettlementIds(monthMeetings.filter((meeting) => meeting.cost != null).map((meeting) => meeting.id))}>정산 가능한 모임 전체 선택</button>
+              <button className="smallButton ghost" onClick={() => setMultiSettlementIds((current) => Array.from(new Set([...current, ...monthMeetings.filter((meeting) => meeting.cost != null).map((meeting) => meeting.id)])))}>정산 가능한 모임 전체 선택</button>
               <button className="smallButton ghost" onClick={() => setMultiSettlementIds([])}>선택 해제</button>
             </div>
             {multiSettlementMeetings.length >= 2 ? (
