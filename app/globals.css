@@ -7946,3 +7946,15 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdModal .hdFelt .hdEmoteFab { margin: 0 12px 10px 0; }
   .hdModal .hdTitle span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 10px; line-height: 1.2; word-break: keep-all; }
 }
+
+/* 📱 좁은 화면: 내 카드 문양을 공용 카드와 같은 비율로, 두 장이 서로 덜 덮게 · '내 카드 공개'·메뉴 버튼 모양 정리 (2027-01-02) */
+@media (max-width: 520px) {
+  .hdModal .hdFelt .hdMyCards { justify-content: center; }
+  .hdModal .hdFelt .hdMyCards .hdCorner { top: 3px; left: 4px; }
+  .hdModal .hdFelt .hdMyCards .hdPip { font-size: 21px; right: 4px; bottom: 3px; }
+  .hdModal .hdFelt .hdMyCards .hdDealIn:nth-child(1) .hdFan { transform: rotate(-4deg) translate(-1px, 1px); }
+  .hdModal .hdFelt .hdMyCards .hdDealIn:nth-child(2) .hdFan { transform: rotate(4deg) translate(2px, 1px); animation-name: hdFanOutNarrow; }
+  .hdModal .hdBar.fixed:not(.labs) button.next { flex: 0 1 300px; flex-direction: row; gap: 6px; height: 42px; min-height: 0; padding: 0 16px; font-size: 15px; white-space: nowrap; }
+  .hdModal .hdNotice .hdMoreToggle { min-height: 36px; padding: 6px 16px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18); color: var(--hd-ink); box-shadow: none; }
+}
+@keyframes hdFanOutNarrow { from { transform: rotate(-4deg) translate(-40px, 1px); } to { transform: rotate(4deg) translate(2px, 1px); } }
