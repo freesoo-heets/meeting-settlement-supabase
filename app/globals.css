@@ -7931,3 +7931,18 @@ html[data-theme="christmas"] select:focus { border-color: #4d8b5e; }
   .hdModal .hdFelt .hdEmoteFab { position: relative; right: auto; bottom: auto; grid-column: 3; grid-row: 2; justify-self: end; align-self: end; margin: 0 -2px -4px 0; z-index: 12; width: 44px; }
   .hdModal .hdFelt .hdEmotePop2 { position: absolute; right: 0; bottom: 50px; }
 }
+
+/* 📱 좁은 화면(폴드8 접힘 등): 표시끼리 가리지 않게 (2027-01-02)
+   타이머·D/SB/BB 는 카드 옆 빈 곳으로, 베팅액은 이름판 아래 왼쪽, 팟 칩은 POT 왼쪽, 감정표현은 테이블 안쪽, 안내 글은 두 줄로 */
+@media (max-width: 520px) {
+  .hdModal .hdFelt .hdPill .hdClock { top: -21px; left: -4px; z-index: 3; }
+  .hdModal .hdFelt .hdMe .hdPill .hdClock { left: -9px; }
+  .hdModal .hdFelt .hdPill .hdRole { top: -16px; right: -2px; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdBet { left: 4px; right: auto; top: auto; bottom: -11px; transform: scale(.85); transform-origin: 0 100%; }
+  .hdModal .hdFelt .hdRail .hdSeat .hdBet .hdChips.bet { display: none; }
+  .hdModal .hdFelt .hdPot { position: relative; z-index: 2; }
+  .hdModal .hdFelt .hdCommunity { position: relative; z-index: 1; }
+  .hdModal .hdFelt .hdChips.pot { left: calc(50% - 84px); top: -28px; transform: scale(.55); transform-origin: 0 0; }
+  .hdModal .hdFelt .hdEmoteFab { margin: 0 12px 10px 0; }
+  .hdModal .hdTitle span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 10px; line-height: 1.2; word-break: keep-all; }
+}
